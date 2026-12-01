@@ -3,8 +3,26 @@ package morse
 import (
 	"sort"
 	"strings"
+	"unicode"
 	"yama/config"
 )
+
+// pruneWordBuilderAlpha trims leading/trailing non-letters and returns ("", false)
+// if empty or if any non-letter remains inside (e.g., "23-skidoo", "WA2NFN", "73").
+func pruneWordBuilderAlpha(w string) (string, bool) {
+	trimmed := strings.TrimFunc(w, func(r rune) bool {
+		return !unicode.IsLetter(r)
+	})
+	if trimmed == "" {
+		return "", false
+	}
+	for _, r := range trimmed {
+		if !unicode.IsLetter(r) {
+			return "", false
+		}
+	}
+	return trimmed, true
+}
 
 // buildIWRPlaylist handles all text formatting, syllables, separators, and Word/Text Builder logic
 func buildIWRPlaylist(text string) []PlayContext {
@@ -39,8 +57,6 @@ func buildIWRPlaylist(text string) []PlayContext {
 				if isValid {
 					upperInner := strings.ToUpper(inner)
 					if _, ok := ProSignTable[upperInner]; ok {
-						validSeparators = append(validSeparators, strings.ToUpper(currentToken))
-					} else {
 						validSeparators = append(validSeparators, strings.ToUpper(currentToken))
 					}
 				}
@@ -169,6 +185,22 @@ func buildIWRPlaylist(text string) []PlayContext {
 
 		isProsign := strings.HasPrefix(w, "<") && strings.HasSuffix(w, ">")
 
+		isCurrentSep := false
+		for _, sep := range validSeparators {
+			if w == sep {
+				isCurrentSep = true
+				break
+			}
+		}
+
+		if config.User.WordBuilder && !isProsign && !isCurrentSep {
+			pruned, ok := pruneWordBuilderAlpha(w)
+			if !ok {
+				continue
+			}
+			w = pruned
+		}
+
 		if config.User.SyllableExpansion && !isProsign {
 			if expanded, exists := syllables[w]; exists {
 				expandedParts := strings.Fields(expanded)
@@ -193,14 +225,6 @@ func buildIWRPlaylist(text string) []PlayContext {
 			isIwrMatchFound = isIWRMatch(w)
 		}
 
-		isCurrentSep := false
-		for _, sep := range validSeparators {
-			if finalWord == sep {
-				isCurrentSep = true
-				break
-			}
-		}
-
 		lastIsSep := false
 		if len(playlist) > 0 {
 			lastItem := playlist[len(playlist)-1].Word
@@ -216,10 +240,11 @@ func buildIWRPlaylist(text string) []PlayContext {
 			continue
 		}
 
-		if config.User.WordBuilder && len(w) > 1 && !isProsign {
-			for i := 1; i < len(w); i++ {
+		runes := []rune(finalWord)
+		if config.User.WordBuilder && len(runes) > 1 && !isProsign {
+			for i := 1; i < len(runes); i++ {
 				playlist = append(playlist, PlayContext{
-					Word:     w[:i],
+					Word:     string(runes[:i]),
 					IsIWR:    false,
 					HideText: false,
 				})

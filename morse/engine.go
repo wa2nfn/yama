@@ -17,6 +17,8 @@ func RunIWR(text string, iwrMan *IWRManager) {
 	// 1. HARDWARE & ECHO SETUP
 	// ----------------------------------------------------
 	if config.User.Echo {
+		ResetCharStats()
+
 		EchoMap = make(map[string]string)
 		for k, v := range EchoMapBase {
 			EchoMap[k] = v
@@ -379,10 +381,15 @@ func RunIWR(text string, iwrMan *IWRManager) {
 			var action rune
 
 			if err == nil && res.Success {
+
+				expectedStr := strings.Join(strings.Fields(strings.Join(lastGroup, " ")), " ")
+				actualStr := strings.Join(strings.Fields(strings.Join(res.Chars, "")), " ")
+				/* WDL
 				expectedRaw := strings.ToUpper(strings.Join(lastGroup, " "))
 				actualRaw := strings.ToUpper(strings.Join(res.Chars, ""))
 				expectedStr := strings.Join(strings.Fields(expectedRaw), " ")
 				actualStr := strings.Join(strings.Fields(actualRaw), " ")
+				*/
 				actualCharCount := len(strings.ReplaceAll(actualStr, " ", ""))
 				actualWordCount := len(strings.Fields(actualStr))
 
@@ -441,6 +448,10 @@ func RunIWR(text string, iwrMan *IWRManager) {
 				if expectedStr != actualStr {
 					groupStats.Retries++
 					SessionStats.Retries++
+				}
+
+				if OnEchoStatsUpdated != nil {
+					OnEchoStatsUpdated(groupStats, SessionStats)
 				}
 
 				if expectedStr == actualStr {
@@ -635,6 +646,10 @@ func RunIWR(text string, iwrMan *IWRManager) {
 
 			if i == len(playlist)-1 && action != 'B' {
 				break
+			}
+
+			if config.User.Echo && OnEchoStatsUpdated != nil {
+				OnEchoStatsUpdated(groupStats, SessionStats)
 			}
 		}
 	}

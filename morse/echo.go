@@ -2,7 +2,9 @@ package morse
 
 import (
 	"log"
+	"sort"
 	"strings"
+	"sync"
 	"time"
 	"yama/config"
 
@@ -34,6 +36,114 @@ type EchoStats struct {
 	Retries        int
 	TotalChars     int
 	TotalWords     int
+}
+
+type CharStat struct {
+	Sent       int // Times YAMA expected this symbol
+	Wrong      int // Decoded as a different valid Morse symbol
+	Invalid    int // Decoded as '*' (non-Morse)
+	TimingFlaw int // Decoded right, but had a short/long dit, dah, or intra-char gap
+}
+
+type CharStatRow struct {
+	Sym        string
+	Sent       int
+	Wrong      int
+	Invalid    int
+	TimingFlaw int
+	CleanPct   float64
+}
+
+var (
+	charStatsMu      sync.Mutex
+	SessionCharStats = make(map[string]*CharStat)
+)
+
+func ResetCharStats() {
+	charStatsMu.Lock()
+	defer charStatsMu.Unlock()
+	SessionCharStats = make(map[string]*CharStat)
+}
+
+func recordCharStat(expectedSym string, isWrong bool, isInvalid bool, hasTimingFlaw bool) {
+	if expectedSym == "" || expectedSym == " " {
+		return
+	}
+	charStatsMu.Lock()
+	defer charStatsMu.Unlock()
+
+	st, ok := SessionCharStats[expectedSym]
+	if !ok {
+		st = &CharStat{}
+		SessionCharStats[expectedSym] = st
+	}
+	st.Sent++
+	if isInvalid {
+		st.Invalid++
+	} else if isWrong {
+		st.Wrong++
+	} else if hasTimingFlaw {
+		st.TimingFlaw++
+	}
+}
+
+// GetSortedCharStats returns a thread-safe snapshot sorted worst-first
+// (highest Wrong+Invalid, then TimingFlaw, then alphabetical).
+func GetSortedCharStats() []CharStatRow {
+	charStatsMu.Lock()
+	rows := make([]CharStatRow, 0, len(SessionCharStats))
+	for sym, st := range SessionCharStats {
+		cleanPct := 0.0
+		if st.Sent > 0 {
+			clean := st.Sent - (st.Wrong + st.Invalid + st.TimingFlaw)
+			cleanPct = float64(clean) / float64(st.Sent) * 100.0
+		}
+		rows = append(rows, CharStatRow{
+			Sym:        sym,
+			Sent:       st.Sent,
+			Wrong:      st.Wrong,
+			Invalid:    st.Invalid,
+			TimingFlaw: st.TimingFlaw,
+			CleanPct:   cleanPct,
+		})
+	}
+	charStatsMu.Unlock()
+
+	sort.Slice(rows, func(i, j int) bool {
+		missI := rows[i].Wrong + rows[i].Invalid
+		missJ := rows[j].Wrong + rows[j].Invalid
+		if missI != missJ {
+			return missI > missJ
+		}
+		if rows[i].TimingFlaw != rows[j].TimingFlaw {
+			return rows[i].TimingFlaw > rows[j].TimingFlaw
+		}
+		return rows[i].Sym < rows[j].Sym
+	})
+
+	return rows
+}
+
+// Handles ASCII, multi-byte European/Esperanto runes, and <PROSIGN> tokens
+func splitExpectedSymbols(group []string) []string {
+	s := strings.ToUpper(strings.Join(group, " "))
+	var out []string
+	runes := []rune(s)
+	for i := 0; i < len(runes); i++ {
+		if runes[i] == '<' {
+			end := i + 1
+			for end < len(runes) && runes[end] != '>' {
+				end++
+			}
+			if end < len(runes) {
+				out = append(out, string(runes[i:end+1]))
+				i = end
+				continue
+			}
+		}
+		out = append(out, string(runes[i]))
+	}
+	return out
 }
 
 type EchoResult struct {
@@ -105,6 +215,14 @@ func RunEcho(
 	wordGap := time.Duration(tp.WordSpace*1000) * time.Millisecond
 	standardWordGap := time.Duration(tp.DitDuration*7*1000) * time.Millisecond
 
+	expectedSyms := splitExpectedSymbols(lastGroup)
+	ditMin := time.Duration(tp.DitDuration*(1-tol)*1000) * time.Millisecond
+	ditMax := time.Duration(tp.DitDuration*(1+tol)*1000) * time.Millisecond
+	dahMin := time.Duration(tp.DahDuration*(1-tol)*1000) * time.Millisecond
+	dahMax := time.Duration(tp.DahDuration*(1+tol)*1000) * time.Millisecond
+	eleMin := time.Duration(tp.InterElement*(1-tol)*1000) * time.Millisecond
+	eleMax := time.Duration(tp.InterElement*(1+tol)*1000) * time.Millisecond
+
 	charGapEff := time.Duration(float64(charGap) * (1 - tol/2))
 	wordGapEff := time.Duration(float64(standardWordGap) * (1 - tol/2))
 	oscFreq := float64(tp.Tone)
@@ -130,7 +248,7 @@ func RunEcho(
 	}
 
 	respDur := time.Duration(responseMS) * time.Millisecond
-	minResp := 3 * wordGap // incase input is just single char words
+	minResp := 3 * wordGap // in case input is just single char words
 	if respDur < minResp {
 		respDur = minResp
 	}
@@ -150,7 +268,7 @@ func RunEcho(
 		tailTimeout = 500 * time.Millisecond
 	}
 
-	// NEW: Tell the UI to draw the green dummy block on the text line
+	// Tell the UI to draw the green dummy block on the text line
 	if OnEchoReadyCursor != nil && config.User.VisualFeedback {
 		OnEchoReadyCursor(true)
 	}
@@ -230,23 +348,21 @@ func RunEcho(
 	idleInputState = config.User.KeyLineIdlePolarity
 	lastState := isKeyDown(ms)
 
-	// Prime to UP loop with Auto-Correct
-	primeStart := time.Now()
+	// Wait for key-up if the operator keyed early (never flip polarity)
 	for lastState {
+		if IsStopping || ForceEchoRetry || ForceEchoFinish || ForceEchoRest {
+			return EchoResult{Success: false, Error: "retry"}, nil
+		}
+
 		ms, err = p.GetModemStatusBits()
 		if err != nil {
 			return EchoResult{Success: false, Error: "modem read error"}, err
 		}
 
 		lastState = isKeyDown(ms)
-
-		if time.Since(primeStart) > 200*time.Millisecond {
-			// Re-establish baseline using primary pin
-			idleInputState = getPinState(ditPin, ms)
-			lastState = isKeyDown(ms)
-		}
 		time.Sleep(1 * time.Millisecond)
 	}
+
 	lastChange := time.Now()
 	started := false
 	var messageDeadline time.Time
@@ -307,6 +423,7 @@ func RunEcho(
 		}
 		return stats
 	}
+
 	for {
 		// UI INTERRUPT CHECKS (Proactively catch BS and ENTER)
 		if ForceEchoRetry {
@@ -380,7 +497,6 @@ func RunEcho(
 			if keyDown {
 				if started && len(chars) > 0 {
 					if len(pulses) == 1 {
-
 						if dur >= wordGapEff {
 							resWordGaps = append(resWordGaps, dur)
 						} else if dur >= charGapEff {
@@ -409,25 +525,41 @@ func RunEcho(
 			gap := time.Since(lastChange)
 
 			if gap > charGapEff && len(pulses) > 0 {
-
+				hasTimingFlaw := false
 				for i, p := range pulses {
 					if p.Down {
 						if p.Duration < (dot+dash)/2 {
 							resDits = append(resDits, p.Duration)
+							if p.Duration < ditMin || p.Duration > ditMax {
+								hasTimingFlaw = true
+							}
 						} else {
 							resDahs = append(resDahs, p.Duration)
+							if p.Duration < dahMin || p.Duration > dahMax {
+								hasTimingFlaw = true
+							}
 						}
 					} else {
 						if i != 0 {
 							resEleGaps = append(resEleGaps, p.Duration)
+							if p.Duration < eleMin || p.Duration > eleMax {
+								hasTimingFlaw = true
+							}
 						}
 					}
 				}
 
 				decodedStr := decodeSymbol(pulses, dot, dash)
-
 				if decodedStr == "" {
 					decodedStr = "*"
+				}
+
+				// Record per-symbol analytics
+				if len(chars) < len(expectedSyms) {
+					expSym := expectedSyms[len(chars)]
+					isInvalid := (decodedStr == "*")
+					isWrong := (!isInvalid && strings.ToUpper(decodedStr) != expSym)
+					recordCharStat(expSym, isWrong, isInvalid, hasTimingFlaw)
 				}
 
 				// --- NEW AUTORETRY LOGIC ---

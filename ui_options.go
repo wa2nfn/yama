@@ -604,7 +604,7 @@ func showTiming() {
 		SetFieldWidth(4).SetAcceptanceFunc(acceptDigits)
 	toneInput.SetFieldBackgroundColor(tcell.ColorBlue).SetFieldTextColor(tcell.ColorWhite)
 
-	iwrCheckbox := tview.NewCheckbox().SetLabel("[#00BFFF]Use IWR Mode[::-]")
+	iwrCheckbox := tview.NewCheckbox().SetLabel("[#00BFFF]IWR Mode[::-]")
 
 	iwrSpdInput := tview.NewInputField().SetLabel("    Speed (wpm)").
 		SetFieldWidth(3).SetAcceptanceFunc(acceptFloat)

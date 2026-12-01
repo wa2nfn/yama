@@ -141,6 +141,8 @@ func RunKeyer(device string,
 	wordGap := time.Duration(tp.WordSpace * float64(time.Second))
 	standardWordGap := time.Duration(tp.DitDuration * 7 * float64(time.Second))
 
+	expectedSyms := splitExpectedSymbols(lastGroup)
+
 	charGapEff := time.Duration(float64(charGap) * (1 - tol/2))
 	wordGapEff := time.Duration(float64(standardWordGap) * (1 - tol/2))
 	maxLegalWordGap := time.Duration(float64(wordGap) * (1 + tol))
@@ -458,6 +460,14 @@ func RunKeyer(device string,
 				decodedStr := decodeSymbol(currentSymbolPulses, dotDur, dashDur)
 				if decodedStr == "" {
 					decodedStr = "*"
+				}
+
+				// Record per-symbol analytics (keyer generates perfect elements, so timingFlaw is false)
+				if len(chars) < len(expectedSyms) {
+					expSym := expectedSyms[len(chars)]
+					isInvalid := (decodedStr == "*")
+					isWrong := (!isInvalid && strings.ToUpper(decodedStr) != expSym)
+					recordCharStat(expSym, isWrong, isInvalid, false)
 				}
 
 				if config.User.EchoAutoRetry {

@@ -32,6 +32,11 @@ var isCountingDown bool
 var totalPlayWords int
 var currentGroupStats morse.EchoStats
 
+var (
+	showSymbolStats    bool
+	echoStatsToggleBtn *tview.Button
+)
+
 // Memory for the Ctrl-N Text Resizer Revert feature
 // var preResizeSnapshot string
 var isResized bool
@@ -340,13 +345,13 @@ func refreshUI(state AppState) {
 		}
 
 		if config.User.Echo {
-			menu = "[#FFFF55]F[white]ile  [#FFFF55]P[white]lay  [#FFFF55]T[white]iming  [#FFFF55]O[white]ption  [#FFFF55]E[white]cho  [#FFFF55]K[while]eyDevice  [#FFFF55]F1[white]help  [#FFFF55]A[white]bout  [#FFFF55]Q[white]uit "
+			menu = "[#FFFF55]F[white]ile  [#FFFF55]P[white]lay  [#FFFF55]T[white]iming  [#FFFF55]O[white]ption  [#FFFF55]E[white]cho  [#FFFF55]K[while]eyDevice  [#FFFF55]F1[white]help  [#FFFF55]F12[white]about  [#FFFF55]Q[white]uit "
 
 		} else {
-			menu = "[#FFFF55]F[white]ile  [#FFFF55]P[white]lay  [#FFFF55]T[white]iming  [#FFFF55]I[white]mpairments  [#FFFF55]O[white]ption  [#FFFF55]E[white]cho  [#FFFF55]K[white]eyDevice  [#FFFF55]F1[white]help  [#FFFF55]A[white]bout  [#FFFF55]Q[white]uit "
+			menu = "[#FFFF55]F[white]ile  [#FFFF55]P[white]lay  [#FFFF55]T[white]iming  [#FFFF55]I[white]mpairments  [#FFFF55]O[white]ption  [#FFFF55]E[white]cho  [#FFFF55]K[white]eyDevice  [#FFFF55]F1[white]help  [#FFFF55]F12[white]about  [#FFFF55]Q[white]uit "
 		}
 		if hasText {
-			menu = strings.Replace(menu, "[#FFFF55]A[white]bout  ", "", 1)
+			menu = strings.Replace(menu, "[#FFFF55]F12[white]about  ", "", 1)
 			menu = strings.Replace(menu, "[#FFFF55]F[white]ile", "[#FFFF55]F[white]ile  [#FFFF55]N[white]umWords", 1)
 			menu = strings.Replace(menu, "[#FFFF55]P[white]lay", "[#FFFF55]P[white]lay  [#FFFF55]W[white]ave  c[#FFFF55]L[white]ear", 1)
 		}
@@ -888,7 +893,7 @@ func startAudioSequence(iwrMan *morse.IWRManager) {
 	inputArea.SetText("", false)
 
 	parsedText := parser.FilterValidMorse(fullTextToPlay, morse.MorseTable)
-	parsedText = parser.CompressSpace(parsedText)
+	//WDL extra parsedText = parser.CompressSpace(parsedText)
 
 	if (config.User.WordBuilder && config.User.WordBuilderSort) || (config.User.TextBuilder && config.User.TextBuilderSort) {
 		parsedText = SortByWordLength(parsedText)
@@ -980,51 +985,95 @@ func SortByWordLength(text string) string {
 }
 
 func closeEchoStatsWindow() {
-	if currentEchoView != nil {
-		mainFlex.RemoveItem(currentEchoView)
-		currentEchoView = nil
+	{
+		if currentEchoView != nil {
+			mainFlex.RemoveItem(currentEchoView)
+			currentEchoView = nil
+		}
+		echoStatsTextView = nil
+		echoStatsToggleBtn = nil
+		showSymbolStats = false
 	}
 }
 
 func showStatsEcho() *tview.Flex {
-	footer := tview.NewTextView().
-		SetText(" [yellow]Ctrl-D to Toggle ").
+	toggleView := func() {
+		showSymbolStats = !showSymbolStats
+		renderEchoStatsView()
+		echoStatsTextView.ScrollToBeginning()
+	}
+
+	footerText := tview.NewTextView().
+		SetText(" [yellow]Ctrl-D to Toggle | Tab: Switch View ").
 		SetDynamicColors(true).
 		SetTextAlign(tview.AlignCenter)
 
-	container := tview.NewFlex().SetDirection(tview.FlexRow)
+	echoStatsToggleBtn = tview.NewButton("Symbol Stats").
+		SetSelectedFunc(toggleView)
+	echoStatsToggleBtn.SetBackgroundColor(tcell.ColorDarkBlue)
+	echoStatsToggleBtn.SetLabelColor(tcell.ColorWhite)
 
-	var title = " DataStats "
+	footerBar := tview.NewFlex().SetDirection(tview.FlexColumn).
+		AddItem(nil, 1, 0, false).
+		AddItem(echoStatsToggleBtn, 16, 0, false).
+		AddItem(footerText, 0, 1, false)
+
+	container := tview.NewFlex().SetDirection(tview.FlexRow)
 	container.SetBorder(true).
-		SetTitle(title).
+		SetTitle(" DataStats ").
 		SetTitleColor(tcell.ColorYellow)
 
 	echoStatsTextView = tview.NewTextView().
 		SetDynamicColors(true).
+		SetScrollable(true).
 		SetTextAlign(tview.AlignLeft)
 
-	currentProfile := morse.GetTiming(false, config.User)
+	renderEchoStatsView()
 
-	if config.User.KeyDevice == "Paddle" || config.User.KeyDevice == "IambicA" || config.User.KeyDevice == "IambicB" || config.User.KeyDevice == "Ultimatic" {
-		echoStatsTextView.SetText(buildEchoStatsPaddleText(currentGroupStats, currentSessionStats, currentProfile))
-	} else {
-		echoStatsTextView.SetText(buildEchoStatsText(currentGroupStats, currentSessionStats, currentProfile))
-	}
-
-	container.AddItem(echoStatsTextView, 0, 1, false)
-	container.AddItem(footer, 1, 0, false)
+	container.AddItem(echoStatsTextView, 0, 1, true)
+	container.AddItem(footerBar, 1, 0, false)
 
 	container.SetInputCapture(func(event *tcell.EventKey) *tcell.EventKey {
-		if event.Key() == tcell.KeyEscape {
+		switch event.Key() {
+		case tcell.KeyEscape:
 			closeEchoStatsWindow()
 			app.SetFocus(inputArea)
+			return nil
+		case tcell.KeyTab, tcell.KeyEnter:
+			toggleView()
 			return nil
 		}
 		return event
 	})
 
-	app.SetFocus(container)
+	app.SetFocus(echoStatsTextView)
 	return container
+}
+
+func renderEchoStatsView() {
+	if echoStatsTextView == nil {
+		return
+	}
+
+	if showSymbolStats {
+		echoStatsTextView.SetText(buildEchoSymbolStatsText())
+		if echoStatsToggleBtn != nil {
+			echoStatsToggleBtn.SetLabel("Timing Stats")
+		}
+		return
+	}
+
+	currentProfile := morse.GetTiming(false, config.User)
+	if config.User.KeyDevice == "Paddle" || config.User.KeyDevice == "IambicA" ||
+		config.User.KeyDevice == "IambicB" || config.User.KeyDevice == "Ultimatic" {
+		echoStatsTextView.SetText(buildEchoStatsPaddleText(currentGroupStats, currentSessionStats, currentProfile))
+	} else {
+		echoStatsTextView.SetText(buildEchoStatsText(currentGroupStats, currentSessionStats, currentProfile))
+	}
+
+	if echoStatsToggleBtn != nil {
+		echoStatsToggleBtn.SetLabel("Symbol Stats")
+	}
 }
 
 func buildEchoStatsText(grp morse.EchoStats, ses morse.EchoStats, tp morse.TimingProfile) string {
@@ -1071,6 +1120,48 @@ func buildEchoStatsText(grp morse.EchoStats, ses morse.EchoStats, tp morse.Timin
 	sb.WriteString(fmt.Sprintf("  Group Retries: [yellow]%3d[-]                                  [yellow]%3d[-]\n", grp.Retries, ses.Retries))
 	sb.WriteString(fmt.Sprintf("  Chars:         [yellow]%3d[-]                                  [yellow]%3d[-]\n", grp.TotalChars, ses.TotalChars))
 	sb.WriteString(fmt.Sprintf("  Words:         [yellow]%3d[-]                                  [yellow]%3d[-]\n", grp.TotalWords, ses.TotalWords))
+
+	return sb.String()
+}
+
+func buildEchoSymbolStatsText() string {
+	rows := morse.GetSortedCharStats()
+	if len(rows) == 0 {
+		return "\n  [yellow]No symbol stats recorded yet.[-]\n\n  [white]Key an Echo group and check back here.[-]\n"
+	}
+
+	var sb strings.Builder
+	sb.WriteString("\n  [yellow::b]PER-SYMBOL ANALYTICS (Worst First)[-:-:-]\n\n")
+	sb.WriteString("  [cyan::b]SYM      SENT    WRONG    INV*   TIMING   CLEAN%[-:-:-]\n")
+
+	for _, r := range rows {
+		pctColor := "[green]"
+		if r.CleanPct < 70.0 {
+			pctColor = "[red]"
+		} else if r.CleanPct < 90.0 {
+			pctColor = "[yellow]"
+		}
+
+		wrongColor := "[white]"
+		if r.Wrong > 0 {
+			wrongColor = "[red]"
+		}
+		invColor := "[white]"
+		if r.Invalid > 0 {
+			invColor = "[red]"
+		}
+		timingColor := "[white]"
+		if r.TimingFlaw > 0 {
+			timingColor = "[yellow]"
+		}
+
+		sb.WriteString(fmt.Sprintf("  [white]%-6s[-]   %4d    %s%5d[-]   %s%5d[-]   %s%6d[-]   %s%5.0f%%[-]\n",
+			r.Sym, r.Sent,
+			wrongColor, r.Wrong,
+			invColor, r.Invalid,
+			timingColor, r.TimingFlaw,
+			pctColor, r.CleanPct))
+	}
 
 	return sb.String()
 }

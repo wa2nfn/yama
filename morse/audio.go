@@ -59,7 +59,7 @@ type gaplessReader struct {
 
 func (g *gaplessReader) Read(p []byte) (n int, err error) {
 	// If the user hit abort (ENTER/BACKSPACE/REST), stop reading audio instantly!
-	if IsStopping || ForceEchoRetry || ForceEchoFinish || ForceEchoRest {
+	if IsStopping || uiAbort || ForceEchoRetry || ForceEchoFinish || ForceEchoRest {
 		return 0, io.EOF
 	}
 
@@ -98,6 +98,7 @@ func Flush() {
 
 	reader := &gaplessReader{blocks: blocks}
 	p := otoCtx.NewPlayer(reader)
+	defer p.Pause()
 
 	if config.User.Mute {
 		p.SetVolume(0)
@@ -108,6 +109,7 @@ func Flush() {
 	go func(uiQueue []audioBlock) {
 		startTime := time.Now()
 		var elapsed time.Duration
+		lastMute := config.User.Mute // <--- track initial mute state
 
 		for _, block := range uiQueue {
 			// 2. The UI checks our dedicated kill-switch!
@@ -121,10 +123,14 @@ func Flush() {
 				break
 			}
 
-			if config.User.Mute {
-				p.SetVolume(0)
-			} else {
-				p.SetVolume(1)
+			// Only touch oto's volume lock if Mute actually toggled
+			if config.User.Mute != lastMute {
+				lastMute = config.User.Mute
+				if lastMute {
+					p.SetVolume(0)
+				} else {
+					p.SetVolume(1)
+				}
 			}
 
 			if block.char != "" && OnWordChange != nil {
@@ -570,7 +576,7 @@ func startAudioEngine() error {
 		SampleRate:   SampleRate,
 		ChannelCount: 1, // <--- 1 CHANNEL FOR OTO
 		Format:       oto.FormatSignedInt16LE,
-		BufferSize:   time.Millisecond * 15,
+		BufferSize:   time.Millisecond * 25,
 	}
 
 	var readyChan chan struct{}

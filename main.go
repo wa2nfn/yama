@@ -92,7 +92,7 @@ func main() {
 		os.Exit(3)
 	}
 
-	logPath := morse.ResolvePath("yama.log")
+	logPath := morse.ResolvePath(".yama.log")
 	logFile, _ := os.OpenFile(logPath, os.O_CREATE|os.O_RDWR|os.O_TRUNC, 0666)
 	log.SetOutput(logFile)
 
@@ -143,6 +143,23 @@ func main() {
 	}()
 
 	app.EnableMouse(true)
+	app.SetMouseCapture(func(event *tcell.EventMouse, action tview.MouseAction) (*tcell.EventMouse, tview.MouseAction) {
+		switch action {
+		case tview.MouseLeftDown, tview.MouseLeftUp, tview.MouseLeftClick:
+			return event, action
+		default:
+			return nil, action
+		}
+	})
+	/*
+		app.SetMouseCapture(func(event *tcell.EventMouse, action tview.MouseAction) (*tcell.EventMouse, tview.MouseAction) {
+			if action == tview.MouseMove {
+				return nil, action
+			}
+			return event, action
+		})
+	*/
+
 	app.SetBeforeDrawFunc(func(s tcell.Screen) bool {
 		s.SetStyle(tcell.StyleDefault.Background(tcell.ColorBlack).Foreground(tcell.ColorWhite))
 		s.Clear()
@@ -328,9 +345,7 @@ func main() {
 
 		if echoStatsTextView != nil {
 			app.QueueUpdateDraw(func() {
-				currentProfile := morse.GetTiming(false, config.User)
-				statsText := buildEchoStatsText(currentGroupStats, currentSessionStats, currentProfile)
-				echoStatsTextView.SetText(statsText)
+				renderEchoStatsView()
 			})
 		}
 	}
@@ -481,8 +496,9 @@ func main() {
 			handled := false
 			speedChanged := false
 
+			switch key {
 			// PAGE UP: Character Speed UP
-			if key == tcell.KeyPgUp {
+			case tcell.KeyPgUp:
 				handled = true
 				if config.User.CharacterSpeed >= float64(config.MaxCharSpeed) {
 					statusLine.SetText(" [yellow]Max Character Speed Reached[-]")
@@ -491,18 +507,20 @@ func main() {
 					if config.User.CharacterSpeed > float64(config.MaxCharSpeed) {
 						config.User.CharacterSpeed = float64(config.MaxCharSpeed)
 					}
-					// Snowplow IWR up to maintain separation
-					if config.User.IWREnabled && config.User.IWRSpeed <= config.User.CharacterSpeed {
+					// Snowplow IWR up to stay > CharacterSpeed (ignored in Echo)
+					if !config.User.Echo && config.User.IWREnabled && config.User.IWRSpeed <= config.User.CharacterSpeed {
 						config.User.IWRSpeed = config.User.CharacterSpeed + 1.0
 						if config.User.IWRSpeed > float64(config.MaxIWRSpeed) {
 							config.User.IWRSpeed = float64(config.MaxIWRSpeed)
 							config.User.CharacterSpeed = config.User.IWRSpeed - 1.0
+							statusLine.SetText(" [yellow]Max IWR Speed Reached[-]")
 						}
 					}
 					speedChanged = true
 				}
-				// PAGE DOWN: Character Speed DOWN
-			} else if key == tcell.KeyPgDn {
+
+			// PAGE DOWN: Character Speed DOWN
+			case tcell.KeyPgDn:
 				handled = true
 				floor := float64(config.MinCharSpeed)
 				if !config.User.UseStandard && config.User.EffectiveSpeed > floor {
@@ -527,33 +545,43 @@ func main() {
 					speedChanged = true
 				}
 
-				// HOME: IWR Speed UP
-			} else if key == tcell.KeyHome {
+			// HOME: IWR Speed UP (ignored in Echo / Manual Osc / IWR off)
+			case tcell.KeyHome:
 				handled = true
-				if !morse.IsManualOscModeActive {
-					// ... existing IWR Speed UP logic ...
-				}
-			} else if key == tcell.KeyEnd {
-				handled = true
-				if !morse.IsManualOscModeActive {
-					// ... existing IWR Speed DOWN logic ...
-				}
-				// END: IWR Speed DOWN
-			} else if key == tcell.KeyEnd && config.User.IWREnabled {
-				handled = true
-				floor := config.User.CharacterSpeed + 1.0
-				if floor < float64(config.MinIWRSpeed) {
-					floor = float64(config.MinIWRSpeed)
+				if !config.User.Echo && !morse.IsManualOscModeActive && config.User.IWREnabled {
+					if config.User.IWRSpeed >= float64(config.MaxIWRSpeed) {
+						statusLine.SetText(" [yellow]Max IWR Speed Reached[-]")
+					} else {
+						config.User.IWRSpeed += 1.0
+						if config.User.IWRSpeed > float64(config.MaxIWRSpeed) {
+							config.User.IWRSpeed = float64(config.MaxIWRSpeed)
+						}
+						speedChanged = true
+					}
 				}
 
-				if config.User.IWRSpeed <= floor {
-					statusLine.SetText(" [yellow]IWR Speed cannot be closer to Character Speed[-]")
-				} else {
-					config.User.IWRSpeed -= 1.0
-					if config.User.IWRSpeed < floor {
-						config.User.IWRSpeed = floor
+			// END: IWR Speed DOWN (ignored in Echo / Manual Osc / IWR off)
+			case tcell.KeyEnd:
+				handled = true
+				if !config.User.Echo && !morse.IsManualOscModeActive && config.User.IWREnabled {
+					floor := config.User.CharacterSpeed + 1.0
+					if floor < float64(config.MinIWRSpeed) {
+						floor = float64(config.MinIWRSpeed)
 					}
-					speedChanged = true
+
+					if config.User.IWRSpeed <= floor {
+						if config.User.IWRSpeed <= config.User.CharacterSpeed+1.0 {
+							statusLine.SetText(" [yellow]IWR Speed must stay above Character Speed[-]")
+						} else {
+							statusLine.SetText(" [yellow]Min IWR Speed Reached[-]")
+						}
+					} else {
+						config.User.IWRSpeed -= 1.0
+						if config.User.IWRSpeed < floor {
+							config.User.IWRSpeed = floor
+						}
+						speedChanged = true
+					}
 				}
 			}
 
@@ -660,17 +688,11 @@ func main() {
 			}
 			return event
 		case tcell.KeyCtrlA:
-			text := inputArea.GetText()
-			hasText := len(strings.Fields(text)) > 0
-			if currentState == StateIdle || currentState == StateStopped || !hasText {
-				showAbout()
-				return nil
-			}
 			if config.User.Echo {
 				config.User.EchoAutoRetry = !config.User.EchoAutoRetry
 				updateBlueLine()
-				return nil
 			}
+			return nil
 		case tcell.KeyCtrlN:
 			if (currentState == StateIdle || currentState == StateStopped) && len(inputArea.GetText()) > 0 {
 				showNumWordsModal()
@@ -711,6 +733,13 @@ func main() {
 				statusLine.SetText(" [red]No Transmitter Port configured in KeyDevice, Ctrl-K.[-]")
 			} else if currentState == StateIdle || currentState == StateStopped {
 				showTransmitSafetyLock()
+			}
+			return nil
+		case tcell.KeyF12:
+			text := inputArea.GetText()
+			hasText := len(strings.Fields(text)) > 0
+			if currentState == StateIdle || currentState == StateStopped || !hasText {
+				showAbout()
 			}
 			return nil
 		case tcell.KeyCtrlT:

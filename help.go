@@ -24,7 +24,6 @@ func showHelp() {
 [green::b]Global Keyboard Shortcuts[-:-:-]
 Key            | Menu Name   | Purpose
 ---------------|-------------|----------------------------------------------------------------------------------------
-Ctrl-A         | About       | App info and License.
 Ctrl-D         | DataStats   | Statistics and IWR counts. In Echo, this screen grades your keying timing.
 Ctrl-E         | Echo        | Settings for interactive Echo sending practice.
 Ctrl-F, F3     | File        | Open a .txt file for playback.
@@ -44,6 +43,8 @@ Ctrl-T         | Timing      | Speed, Tone, and IWR (Instant Word Recognition) s
 Ctrl-W         | Wave        | Export current text to .wav file(s).
 ESC            | Close       | Cancel/Close menus without saving.
 Spacebar       | Hide/Unhide | Toggle text visibility during audio playback.
+F1             | F1help      | This help information.
+F12            | F12about    | App info and License.
 
 [green::b]Supported Characters & ProSigns[-:-:-]
 Letters [yellow::b]A-Z[-:-:-], Numbers [yellow::b]0-9[-:-:-], Basic Punctuation: [yellow::b]. , ? /[-:-:-]
@@ -58,16 +59,17 @@ Setting               | Description
 Word Builder Mode     | Plays words progressively (e.g., T, TH, THE) for building head buffer comprehension. 
 Word Separator        | Specific character/ProSign injected between words.
 Sort                  | Sorts input words in short-to-long order.
-Text Builder          | Plays input words progressively (e.g., 11 22 33 44 plays as: 11 11 22 11 22 33...).
+Text Builder Mode     | Plays input words progressively (e.g., cat and dog plays as: cat cat and cat and dog).
 Word Count            | Limits the count of words used by Text Builder (2-25).
 Text Separator        | Specific character/ProSign injected between text iterations.
-Flashcard             | Plays word(s) and pauses. Hit Enter for next word, Backspace to replay.
+Flashcard Mode        | Plays word(s) and pauses. Hit Enter for next word, Backspace to replay.
 WordCount/Random      | Number of words per flash (1-20). Randomizes up to this count.
 Echo Mode             | Enables echo-back sending practice using external key device (See Ctrl-E).
 Syllablize Words      | Breaks multi-syllable words into separate elements (e.g., DIF FI CULT).
 Random Word Order     | Shuffles the playback order of the entire document's words.
 Randomize Word Chars  | Scrambles character order within a word.
-ProSign / Ext. Punct. | Toggles support for bracketed ProSigns and extended punctuation.
+Use ProSign           | Toggles support for bracketed ProSigns.
+Extended Punctuation  | Toggles support for extended punctuation.
 European Characters   | Toggles support for European & Esperanto characters.
 Use Skip Char List    | Enable to silently ignore characters defined in the Skip List.
 Skip List             | Define specific characters to skip. [yellow::b]Note:[-:-:-] Adding (') auto-expands contractions.
@@ -207,7 +209,7 @@ IWR is disabled if Word Builder, Randomize Word, or Echo are active.
 	applyFocusStyles(form)
 
 	hint := tview.NewTextView().
-		SetText(" (Cursor Up/Down as needed) ").
+		SetText(" (Cursor Up/Down) ").
 		SetTextColor(tcell.ColorYellow).
 		SetTextAlign(tview.AlignCenter)
 	hint.SetBackgroundColor(tcell.GetColor(AppBackgroundColor))
