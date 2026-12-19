@@ -1,0 +1,908 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>YAMA User's Guide</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+            line-height: 1.6;
+            color: #333;
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 2rem 2rem 4rem 2rem;
+        }
+        h1 { border-bottom: 2px solid #eaecef; padding-bottom: 0.3em; }
+        h2 { border-bottom: 1px solid #eaecef; padding-bottom: 0.3em; margin-top: 1.8em; }
+        h3 { margin-top: 1.2em; }
+        h4 { margin-top: 0.9em; margin-bottom: 0.3em; }
+        code {
+            background-color: #f6f8fa;
+            padding: 0.2em 0.4em;
+            border-radius: 3px;
+            font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+            font-size: 85%;
+        }
+        .blueline {
+            color: #0056b3;
+            font-weight: 600;
+        }
+        .yellow-word {
+            background-color: #222;
+            color: #ffeb3b;
+            padding: 0.05em 0.3em;
+            border-radius: 3px;
+            font-weight: 600;
+        }
+        .ui-key {
+            background-color: #222;
+            color: #ffeb3b;
+            padding: 0 2px;
+            border-radius: 2px;
+            font-weight: bold;
+        }
+        .green-text {
+            color: #1e7e34;
+            font-weight: bold;
+        }
+        .red-text {
+            color: #c82333;
+            font-weight: 600;
+        }
+        .warning {
+            background-color: #fff3cd;
+            border-left: 4px solid #ffc107;
+            padding: 1rem;
+            margin: 1rem 0;
+            color: #856404;
+        }
+        .danger {
+            background-color: #f8d7da;
+            border-left: 4px solid #dc3545;
+            padding: 1rem;
+            margin: 1rem 0;
+            color: #721c24;
+        }
+        ul, ol { margin-bottom: 1rem; }
+        li { margin-bottom: 0.3rem; }
+        .toc {
+            background-color: #f6f8fa;
+            border: 1px solid #dfe2e5;
+            border-radius: 6px;
+            padding: 0.9rem 1.2rem;
+            margin: 1.2rem 0 1.6rem 0;
+        }
+        .toc-title {
+            font-weight: 700;
+            margin: 0 0 0.5rem 0;
+            font-size: 0.95em;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            color: #555;
+        }
+        .toc-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+            gap: 0.35rem 1.2rem;
+            list-style: none;
+            padding: 0;
+            margin: 0;
+            font-size: 0.95em;
+        }
+        .toc-grid li {
+            margin: 0;
+        }
+        .toc-grid a {
+            color: #0056b3;
+            text-decoration: none;
+        }
+        .toc-grid a:hover {
+            text-decoration: underline;
+        }
+        .key-action {
+            margin-bottom: 1.2rem;
+        }
+        .key-action > strong:first-of-type {
+            display: block;
+            font-size: 1.12em;
+            margin-bottom: 0.25rem;
+        }
+        .screen-details {
+            margin: 0.6rem 0 1.4rem 1rem;
+            padding-left: 1.2rem;
+            border-left: 3px solid #dfe2e5;
+        }
+        .screen-details h3:first-child {
+            margin-top: 0.3rem;
+        }
+        table {
+            border-collapse: collapse;
+            margin: 1rem 0;
+            width: auto;
+            min-width: 280px;
+        }
+        th, td {
+            border: 1px solid #dfe2e5;
+            padding: 0.4rem 0.9rem;
+            text-align: left;
+        }
+        th {
+            background-color: #f6f8fa;
+        }
+        .sample-box {
+            background-color: #f6f8fa;
+            border: 1px solid #dfe2e5;
+            padding: 0.8rem 1rem;
+            border-radius: 4px;
+            font-weight: bold;
+        }
+        .floating-nav {
+            position: fixed;
+            bottom: 18px;
+            right: 18px;
+            display: flex;
+            gap: 6px;
+            z-index: 1000;
+        }
+        .floating-nav button,
+        .floating-nav a {
+            background-color: #24292e;
+            color: #fff;
+            border: 1px solid #444;
+            border-radius: 4px;
+            padding: 6px 11px;
+            font-size: 0.85em;
+            font-weight: 600;
+            text-decoration: none;
+            cursor: pointer;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+            opacity: 0.9;
+        }
+        .floating-nav button:hover,
+        .floating-nav a:hover {
+            background-color: #0056b3;
+            border-color: #0056b3;
+            opacity: 1;
+        }
+        @media print {
+            .floating-nav { display: none; }
+        }
+    </style>
+</head>
+<body id="top">
+
+    <h1>YAMA User's Guide</h1>
+
+    <p>Whether you are looking for routine practice, seeking head-copy tools, wanting to test your copying limits against simulated audio impairments, or working on your CW sending skills, YAMA is built to help you.</p>
+
+    <p>YAMA features standard input processing—such as discarding non-Morseable characters, space compression, and case-agnostic input—as well as non-traditional features: selectable ProSign support, selected character filtering, expansion of contractions (e.g., <em>won't</em> to <em>will not</em>), European & Esperanto support, graduating speed, dynamic wave shaping for QRQ, and more. Changes to speed, tone, and audio impairments can be made during play. Many operational modes and options can be used in combination.</p>
+
+    <p><em>In this document, a <strong>word</strong> is a whitespace-separated string of characters in the input text. Therefore, it can be one or more of the characters supported by the app, e.g., <code>radio</code>, <code>a</code>, <code>RST</code>, <code>599</code>, <code><BT></code>, <code>QTH?</code>, etc.</em></p>
+
+    <nav class="toc" aria-label="Quick Jump">
+        <div class="toc-title">Quick Jump</div>
+        <ul class="toc-grid">
+            <li><a href="#landscape">Landscape & Navigation</a></li>
+            <li><a href="#overview">High-Level Overview</a></li>
+            <li><a href="#operational-modes">↳ Operational Modes</a></li>
+            <li><a href="#getting-started">Getting Started: Entering Text</a></li>
+            <li><a href="#key-actions">Key Actions & Screens (A–Z)</a></li>
+            <li><a href="#echo-overview">↳ Echo Sending (Ctrl-E)</a></li>
+            <li><a href="#impairments-screen">↳ Impairments (Ctrl-I)</a></li>
+            <li><a href="#keydevice-screen">↳ KeyDevice & DB9 Wiring (Ctrl-K)</a></li>
+            <li><a href="#options-screen">↳ Options & Modes (Ctrl-O)</a></li>
+            <li><a href="#timing-screen">↳ Timing & IWR (Ctrl-T)</a></li>
+            <li><a href="#wave-screen">↳ Wave Export (Ctrl-W)</a></li>
+            <li><a href="#supported-chars">Supported Characters & ProSigns</a></li>
+            <li><a href="#tx-disclaimer">Transmitter Disclaimer (F5)</a></li>
+            <li><a href="#iwr-details">IWR — Instant Word Recognition</a></li>
+            <li><a href="#troubleshooting">Troubleshooting</a></li>
+            <li><a href="#appendices">Reference & Appendices</a></li>
+        </ul>
+    </nav>
+
+    <h3>Installation</h3>
+    <p>YAMA is distributed as a single-file binary. There are no external runtime dependencies to install, or settings to change. It is supported on:</p>
+    <ul>
+        <li><strong>Windows 11</strong> (Command Prompt, PowerShell, Git Bash)</li>
+        <li><strong>Linux</strong> (Tested on Debian/Fedora environments)</li>
+        <li><strong>macOS</strong> (Intel and Apple Silicon M1–M4)</li>
+    </ul>
+
+    <h2 id="landscape">YAMA's Landscape and Navigation</h2>
+
+    <p>YAMA uses a Terminal User Interface (TUI) with mouse support. It runs in a Command Prompt, Terminal, or PowerShell window—you can launch it by clicking the executable's name or running it manually from a command line.</p>
+
+    <p>Being a TUI versus a GUI (Graphical User Interface) means that actions occur at the character level rather than the pixel level, so some familiar GUI mouse actions and navigation may feel slightly different. Let's look at both.</p>
+
+    <p>At application start, the main screen has a clean layout: a title bar, a menu bar, a bordered Text Input/Output window, a one-line action/error status line, and a <span class="blueline">BlueLine</span> that displays option-related status separate from action status.</p>
+
+    <p><strong>THE MAJOR DIFFERENCE:</strong> The menu bar on line 3 is not clicked with the mouse. Instead, each label shown (e.g., File, Play, Quit) indicates the key to press to perform that action or launch that screen. The key is pressed simultaneously with the Control (Ctrl) key; the required letter is shown in <span class="yellow-word">yellow</span>. For example, to open the Timing screen, press <strong>Ctrl-T</strong>. (Note: F12 is a Function key, not a Ctrl key; there are 4 other Function keys—see <a href="#hot-keys">Hot-Keys</a>.) Keys are chosen to be as mnemonic as possible, using the first letter like 'O' for Options.</p>
+
+    <p>Mouse support begins after you have entered a sub-window.</p>
+    <h3>Sub-Screen Navigation</h3>
+
+    <p>Every sub-screen has fields to collect options and a row of buttons specific to that screen.</p>
+
+    <p><strong>Buttons</strong></p>
+    <ul>
+        <li>Use the mouse to select a button action.</li>
+        <li><strong>Ctrl-S</strong> is equivalent to the <strong>SAVE</strong> button.</li>
+	<li><strong>ESC</strong> is equivalent to the <strong>CANCEL/CLOSE</strong> button. It acts immediately <strong>WITHOUT</strong> saving any edits made.</li>
+        <li><strong>TAB</strong> navigates sequentially through fields and buttons. Press <strong>ENTER</strong> to select the active button.</li>
+        <li><strong>BACKTAB (Shift-Tab)</strong> navigates sequentially through fields and buttons in reverse.</li>
+    </ul>
+
+    <p><strong>Option Fields</strong></p>
+    <p>Option and input fields serve their usual purposes: checkboxes, dropdowns, input fields, etc. Within sub-screens, you can select fields with the mouse or by tabbing through them.</p>
+    <ul>
+        <li><strong>Dropdowns:</strong> Highlight when tabbed to. Use cursor keys to scroll through the available choices and press <strong>ENTER</strong> to select; alternatively, use the mouse.</li>
+        <li><strong>Checkboxes:</strong> Use <strong>ENTER</strong> or the <strong>Spacebar</strong> to toggle the state.</li>
+        <li><strong>Input Fields:</strong> Type and press <strong>ENTER</strong>. Invalid characters are ignored. Fields where a ProSign makes sense should be typed as <code><XX></code> (no spaces, case-insensitive), where <code>XX</code> is one of the supported values. See <a href="#prosign">Supported ProSigns</a>.</li>
+    </ul>
+
+    <p><strong><span class="blueline">BlueLine</span></strong></p>
+    <p>The <span class="blueline">BlueLine</span> is the bottom line of the screen. Like the menu bar, it updates dynamically based on the app's current state, showing key Timing options, hot-key states, word count, and estimated play time. See <a href="#blueline">BlueLine Details</a>.</p>
+
+
+<h2 id="overview">High-Level Overview</h2>
+
+    <p>Your introduction to YAMA will be much smoother if you review the environment briefly before diving into the specific sections below. As the main Text Input/Output screen prompt indicates, the app is ready to generate CW using default options. Type <code>Hello World</code> and press <strong>Ctrl-P</strong> to Play. You will hear 20 WPM CW as long as your PC volume is on and you haven't changed other settings.</p>
+
+    <h3 id="operational-modes">Operational Modes</h3>
+    <p>YAMA has 8 operational <strong>modes</strong> (or states). The trivial <code>Hello World</code> example above uses the default mode—there is no option to enable or display "default"; it simply means no other named mode is active. Default plus 4 named modes are for copy/receiving practice, and 3 are for sending/keying practice. Some modes can be used simultaneously. All modes are easy to use; a few require adjusting options if you want to go beyond the defaults. The 3 sending modes require hardware cabling to match their corresponding options—see <a href="#keydevice-screen">KeyDevice (Ctrl-K)</a> and <a href="#echo-wiring">Hardware Wiring Specifications (DB9)</a>.</p>
+
+    <p>All 5 copying modes use the <strong>Text Input/Output</strong> screen shown at startup. The primary sending mode, <strong>Echo Mode</strong>, also uses that screen, while the other 2—<strong>Practice Oscillator (F4)</strong> and <strong>Live Transmitter Keying (F5)</strong>—have distinct screens of their own.</p>
+
+    <h3>Menus & Configuration</h3>
+    <p>Across the top of the screen is a menu bar with labels from left to right: File, Play, etc. Some menu items trigger an immediate action (Play, Quit, About), some collect a few choices and then act (File, Wave), and several (Options, Echo, Timing, KeyDevice) configure the major functional modes of the app (Word Builder, Text Builder, Flashcard, Echo).</p>
+
+    <p>The most significant screen is <strong>Options (Ctrl-O)</strong>. It serves two functions: first, it enables or activates the modes just listed (indicated by blue-labeled checkboxes on the screen); second, it collects options that shape the general user experience. All inputs from these screens are permanently saved to disk. (See <a href="#reset">Resetting Options</a> if you ever need to restore defaults.)</p>
+
+    <p>If your selections are invalid or conflict with another option, a pop-up will warn you, and you must correct the conflict before saving. Note that Echo mode (for sending practice) is enabled on the Options screen, while its keying behavior is configured on the separate Echo screen (<strong>Ctrl-E</strong>).</p>
+
+    <h2 id="getting-started">Getting Started: Entering Text</h2>
+
+    <p>Before YAMA can play anything, it needs text. You have two easy ways to provide it:</p>
+
+    <ol>
+        <li>
+            <strong>Type or Paste:</strong> Click into the main Text Input/Output box and type or paste your practice text directly. Cursor keys, Backspace, Delete/Insert, Page Up/Down, and Home/End are supported for editing. <em>(Editing keys are disabled if the input text is more than a few hundred characters; YAMA is not meant to be a general text editor. Typed or pasted text may be upper or lower case, and will be converted when play starts.)</em>
+        </li>
+        <li>
+            <strong>File Load:</strong> Press <strong>Ctrl-F</strong> (or <strong>F3</strong>) to open the File Selector and browse for any standard <code>.txt</code> file on your PC (e.g., word list, email, or a novel). There are no canned or generated input materials—see <a href="#inputmaterial">Creating Input Material</a>.
+            <p><em>While the file selector is limited to <code>.txt</code> files as a practical matter, the app can read other plain-text files such as program source code or HTML (though they may contain unsupported characters)—simply copy or rename the file to end in <code>.txt</code>. Project Gutenberg is a great source of free plain-text novels for endless practice.</em></p>
+        </li>
+    </ol>
+
+    <p>Once text is on the Text Input/Output screen, you can iteratively increase or decrease the amount of text using <a href="#numwords">NumWords (<strong>Ctrl-N</strong>)</a> without needing an external editor.</p>
+
+    <p>At the bottom of the screen, notice that the <span class="blueline">BlueLine</span> displays the word count of the Text area along with an <em>estimate</em> of the play time based on your current Timing options. See <a href="#blueline">BlueLine Details</a>.</p>
+
+    <h2>Dynamic Menus & Navigation</h2>
+
+    <p>YAMA is operated via keyboard shortcuts and mouse clicks. Keep an eye on the top menu bar, as it is dynamic: YAMA only displays shortcuts that make sense for the current context. For example, you cannot open the Options menu while audio is actively playing, so the Options label will not appear and <strong>Ctrl-O</strong> will be ignored. Similarly, the Wave export label only appears when text is loaded and playback has not started.</p>
+
+    <hr>
+
+    <h2 id="key-actions">Key Actions & Screens Reference</h2>
+    <p>This list is alphabetical. When a key launches a configuration screen, its fields and options follow immediately below it. <em>Note: If you are not interested in using YAMA for sending practice on your first read, you can skip F4, F5, Echo (Ctrl-E), KeyDevice (Ctrl-K), and Rest (Ctrl-R).</em></p>
+
+    <!-- CTRL-D -->
+    <div class="key-action">
+        <strong>Ctrl-D | <span class="ui-key">D</span>ataStats</strong>
+        This screen has different appearances depending on when it is used. Data appears only after input has been played for copy practice, or during/after Echo sending. A subsequent play or send clears the current data.
+        <ul>
+            <li><strong>Copy Practice:</strong> Shows the number of words played, exact practice time, and how many matched IWR (Instant Word Recognition) words.</li>
+            <li><strong>Echo Sending:</strong> Shows how well you are sending in Echo mode, grading your accuracy against the WPM speed selected on the Timing screen. <em>Note: If the key device is a Paddle, Iambic, or Ultimatic, timing elements generated by YAMA (dits/dahs) are not graded.</em></li>
+        </ul>
+    </div>
+
+    <!-- CTRL-E -->
+    <div class="key-action" id="echo-overview">
+        <strong>Ctrl-E | <span class="ui-key">E</span>cho</strong>
+        Configures the graded sending feature. YAMA sounds words from your input using your chosen speed and tone, alerts you, and expects you to "echo back" what you just heard with the same timing.
+    </div>
+    <div class="screen-details">
+        <p>Echo is designed to build and improve your sending skills by having you echo back perfectly timed Morse code generated by YAMA. To align with head-copy word buffering, Echo works on groups of one or more words rather than individual characters (unless your input itself is individual characters, e.g., <code>K M U R E S</code>).</p>
+
+        <p>For your first trial of Echo, pick simple input with short words (a children's book works well) and set Echo Word Count to 2 or 3 so word spacing is practiced. Configure your Echo options here (<strong>Ctrl-E</strong>), enable Echo Mode on the Options screen (<strong>Ctrl-O</strong>), and press <strong>Ctrl-P</strong> to play.</p>
+
+        <ul>
+            <li><strong>Listen & Echo:</strong> YAMA plays the first word group. On the status line (above the <span class="blueline">BlueLine</span>), you will be prompted <span class="green-text">"Key Now"</span>, hear an optional short alert beep, and see a cursor appear in the Text window. Do not key before the prompt—early keying is ignored.</li>
+            <li><strong>Success:</strong> If your keying matches, YAMA advances to the next group.</li>
+            <li><strong>Mismatch:</strong> YAMA pauses. Press <strong>Backspace</strong> to retry, or <strong>Enter</strong> to skip and advance.</li>
+            <li><strong>Live Controls:</strong> Press <strong>Spacebar</strong> to hide text, <strong>Ctrl-D</strong> to toggle the DataStats grading overlay, <strong>Ctrl-R</strong> to Rest, or <strong>Ctrl-A</strong> to toggle Auto-Retry (shown on the <span class="blueline">BlueLine</span>).</li>
+        </ul>
+
+        <p>When the prompt fires, a short hesitation timer starts (allowing reaction time plus a word space), immediately followed by a second timer equal to the exact time YAMA took to send the group at your Character Speed (Echo always plays using Standard timing). The instant you begin keying, the hesitation timer expires—don't pause too long or you may time out.</p>
+
+        <p>Natural human variation is handled by two settings: <strong>Tolerance (%)</strong> and <strong>Key Padding</strong>. Tolerance (5%–45%) sets the allowed percentage variation for dits, dahs, intra-character spacing, and word spacing, graded on the DataStats (Ctrl-D) screen. Key Padding controls the overall response window for the entire group. Start with both set liberally; once you consistently match groups without timeouts, gradually tighten the padding window, increase group size, or use more complex text. If you have chosen Wordsworth timing, then Wordsworth word spacing will be used for the padding window calculation, which further liberalizes the window beyond the Key Padding setting.</p>
+
+        <p>In summary, to judge how your sending compares to machine-generated CW:</p>
+        <ul>
+            <li>Set Timing Method = Standard (Ctrl-T)</li>
+            <li>Set Tolerance % = 25 (or more) (Ctrl-E)</li>
+            <li>Set Key Time Padding = Relaxed (Ctrl-E)</li>
+            <li>Set Echo Word Count greater than 3 (ensures some word spaces) (Ctrl-E)</li>
+            <li>Use input text that includes medium and some long words</li>
+            <li>Use non-trivial content</li>
+        </ul>
+        <p>Use DataStats (Ctrl-D) after the test run and check your averages against the calculated timing values. Adjust Tolerance and Key Time Padding as needed. Remeber your goal is to match the speed you choose for YAMA to use AND do well. All timing grades of GOOD, with High Tolerance and Never being pressured to beat the timeout means you giving yourself too much leeway. I would expect it will take a number of sessions to get these parameters tuned so that act as a good coach.</p>
+
+        <h3>Reading the Results (Examples for Prompt: <code>AS IS</code>)</h3>
+        <table style="width: 100%;">
+            <thead>
+                <tr>
+                    <th>Played</th>
+                    <th>Keyed</th>
+                    <th>What Happened</th>
+                    <th>Timing Screen</th>
+                    <th>Symbol Screen</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><code>AS IS</code></td>
+                    <td><code>AS IS</code></td>
+                    <td>Clean copy, within tolerance</td>
+                    <td>All elements & gaps <strong>Good</strong></td>
+                    <td><code>A, S, I</code> at <strong>100% Clean</strong></td>
+                </tr>
+                <tr>
+                    <td><code>AS IS</code></td>
+                    <td><code>AH IS</code></td>
+                    <td>Extra dit on <code>S</code> (decoded as <code>H</code>)</td>
+                    <td>Timing may still be <strong>Good</strong>; <strong>Retries +1</strong></td>
+                    <td><code>S</code> gets <strong>WRONG +1</strong> (lowers Clean%)</td>
+                </tr>
+                <tr>
+                    <td><code>AS IS</code></td>
+                    <td><code>A* IS</code></td>
+                    <td>Garbled / non-Morse pattern</td>
+                    <td><strong>Invalid (*) +1</strong>; <strong>Retries +1</strong></td>
+                    <td><code>S</code> gets <strong>INVALID(*) +1</strong></td>
+                </tr>
+                <tr>
+                    <td><code>AS IS</code></td>
+                    <td><code>AS IS</code></td>
+                    <td>Right letters, but heavy dah on <code>A</code></td>
+                    <td><strong>Long Dahs +1</strong> (no retry)</td>
+                    <td><code>A</code> gets <strong>TIMING +1</strong> (lowers Clean%)</td>
+                </tr>
+                <tr>
+                    <td><code>AS IS</code></td>
+                    <td><code>ASIS</code></td>
+                    <td>Ran the two words together</td>
+                    <td><strong>Short Word Gap +1</strong>; <strong>Retries +1</strong></td>
+                    <td><code>I, S</code> may flag <strong>WRONG</strong> due to shift</td>
+                </tr>
+            </tbody>
+        </table>
+
+        <h3>Manual Controls, Timeouts & Grading</h3>
+        <ul>
+            <li><strong>Backspace (Manual Retry):</strong> Immediately cancels your current keying attempt and replays the group. Your partial timing data from the aborted attempt is <strong>discarded</strong> (so a blown start won't drag down your Timing averages), and <strong>Group Retries</strong> increments by 1. <em>Note:</em> Any individual symbols you already finished sending before pressing Backspace are still counted on the <strong>Symbol Stats</strong> screen.</li>
+            <li><strong>Enter (Finish / Advance Early):</strong> Immediately ends the keying window without waiting for the end-of-group silence timeout. All timing and symbol stats collected up to that point are <strong>compiled and saved</strong> right away, with no timing penalty.</li>
+            <li><strong>Incomplete Response (Timeout or <code>Ctrl-S</code> Stop):</strong> If the response clock expires before you finish—or if you stop the session early with <code>Ctrl-S</code>—whatever elements and symbols you already keyed are still graded and pushed to <strong>DataStats</strong>. With <strong>Auto-Retry</strong> enabled, an incomplete or timed-out group triggers a retry; if you never start keying before the response timer expires, no timing data is recorded.</li>
+        </ul>
+
+        <p><strong>Tip — Checking Both Stats Screens Without Penalty:</strong> Once YAMA displays <em>Key now...</em>, the response clock is running, so taking time to study <strong>DataStats</strong> mid-group will trigger a timeout. To inspect the Timing and Symbol screens without being penalized:</p>
+        <ul>
+            <li><strong>Pause or Stop First:</strong> Pause playback (or press <code>Ctrl-S</code> to stop), then press <code>Ctrl-D</code> to review both views at your own pace. Your session totals and symbol breakdown remain intact until you start a new session.</li>
+            <li><strong>Leave It Open Live:</strong> You can also keep <code>DataStats</code> open while Echo is running—it updates automatically after each group so you can glance at your numbers while YAMA is playing the next prompt.</li>
+        </ul>
+
+        <p>Echo does not use standard Pause/Resume; instead, use <strong>Rest (Ctrl-R)</strong> for an immediate interrupt (like a TV remote pause). Press <strong>Enter</strong> when ready to resume at the next word. <strong>Mute (Ctrl-M)</strong> silences audio only.</p>
+
+        <h3>Echo Screen Fields & Strictness</h3>
+        <ul>
+            <li><strong>Tolerance (%):</strong> Allowed percentage variation for each element (dit, dah, space) from the mathematical target.</li>
+            <li><strong>Echo Word Count:</strong> Number of words played (and echoed back) per group.</li>
+            <li><strong>Key Now Alert Tone:</strong> Plays a brief audible prompt (~0.5 dit) signaling your turn. Do not key before this prompt.</li>
+            <li><strong>Error Tone:</strong> Plays a distinct tone on a keying error.</li>
+            <li><strong>Sidetone:</strong> Enables local audio sidetone while you are keying back.</li>
+            <li><strong>Key Padding:</strong> Extra time added to YAMA's send duration (Strict, Normal, Relaxed, Forgiving). Silence equal to 3 standard word spaces closes the evaluation window.</li>
+            <li><strong>Visual Feedback:</strong> Displays your keyed symbols directly below what YAMA sent. An asterisk (<code>*</code>) indicates invalid Morse (e.g., 7 dits in a row).</li>
+            <li><strong>Perfect Match Message:</strong> Briefly displays a confirmation message and pauses before advancing when your group matches with no errors.</li>
+        </ul>
+    </div>
+
+    <!-- CTRL-F -->
+    <div class="key-action">
+        <strong>Ctrl-F or F3 | <span class="ui-key">F</span>ile</strong>
+        The primary way to load input material into YAMA. The listing shows directories (with a trailing slash) and text files ending in <code>.txt</code>. One or more files can be tagged using the <strong>Spacebar</strong> and will be concatenated; you can use <a href="#numwords">NumWords (Ctrl-N)</a> to adjust the quantity prior to play. The mouse is only used for button selection on this screen.
+    </div>
+
+    <!-- F4 -->
+    <div class="key-action">
+        <strong>F4 | Practice Oscillator</strong>
+        Opens and starts a practice oscillator (only if no other feature is in use). This is a hot-key with no menu bar label. It acts like a simple standalone oscillator, taking its tone and speed settings from the Timing screen (Ctrl-T). It is for free-style practice—no input is read, and there is no grading or DataStats. Press <strong>ESC</strong> to exit. <em>Note: A mismatch between the physical key plugged in and the device configured in Ctrl-K will produce garbled CW that behaves like the configured device, not the physical key. See <a href="#garbled">Troubleshooting: Garbled CW</a>.</em>
+    </div>
+
+    <!-- F5 -->
+    <div class="key-action">
+        <strong>F5 | Live Keying</strong>
+        Opens a screen to key a configured and connected external transmitter using the key device set in Ctrl-K. A simulated TX led is on teh status line, in case you have volume done, YAMA really cannot tell that the transmitter has keyed. <em>WARNING: YAMA provides the software logic to key an external transmitter, but YOU are strictly responsible for the physical hardware interface. Do not connect a PC serial port directly to a radio key line without proper isolation. See the full <a href="#tx-disclaimer">Transmitter Interface Disclaimer</a>.</em>
+    </div>
+
+    <!-- F12 -->
+    <div class="key-action">
+        <strong>F12 | <span class="ui-key">F12</span>about</strong>
+        Author contact information, plus the restrictions and disclaimers you agree to when installing and running the application.
+    </div>
+
+    <!-- CTRL-I -->
+    <div class="key-action" id="impairments-screen">
+        <strong>Ctrl-I | <span class="ui-key">I</span>mpairments</strong>
+        Injects simulated atmospheric or mechanical impairments into CW playback (not used in Echo, F4, or F5). Can be changed while audio is actively playing.
+    </div>
+    <div class="screen-details">
+        <h3>Static (QRN)</h3>
+        <p>Injects constant background hiss and random lightning crashes.</p>
+
+        <h3>Fading (QSB)</h3>
+        <p>Simulates slow ionospheric fading, dipping and recovering volume.</p>
+
+        <h3>Tone Drift</h3>
+        <p>Simulates an unstable oscillator, bending the pitch up and down.</p>
+
+        <h3>Speed Drift</h3>
+        <p>Simulates a tired operator by slowly expanding and contracting timing.</p>
+
+        <h3>Key Clicks</h3>
+        <p>Injects a harsh electrical click at the start and end of elements.</p>
+
+        <h3>Brown / Pink Noise</h3>
+        <p>Constant noise floors to mask distractions and improve focus. Brown Noise is often used to mask ambient household or outdoor sounds (appliances, lawn equipment, street noise). Pink Noise is sometimes cited as relaxing and <em>possibly</em> helpful for learning—try them out and see what works for you.</p>
+    </div>
+
+    <!-- CTRL-K -->
+    <div class="key-action" id="keydevice-screen">
+        <strong>Ctrl-K | <span class="ui-key">K</span>eyDevice</strong>
+        Configures your physical keying hardware. Used for Echo, F4 (Practice Oscillator), and F5 (Live Keying).
+    </div>
+    <div class="screen-details">
+        <h3>Key Device Type</h3>
+        <ul>
+            <li><strong>Straight Key / Bug:</strong> 2-wire device; the operator controls all timing.</li>
+            <li><strong>Cootie (Sideswiper):</strong> 2 or 3-wire; the operator controls timing by alternating left/right. For 2-wire Cooties, use the key type of Straight/Bug/Cootie (2 wire); to use a single-lever paddle as a Cootie, choose the 3-Wire option.</li>
+            <li><strong>Paddle / Iambic / Ultimatic:</strong> 3-wire; YAMA generates perfect dits and dahs automatically.</li>
+        </ul>
+
+        <h3>Key Device Port</h3>
+        <p>The COM port where your physical key is connected. Ports typically appear only after a USB-to-Serial adapter is plugged into the PC. Clicking <strong>Refresh Ports</strong> re-queries the operating system for newly connected serial devices without requiring you to restart YAMA.</p>
+
+        <h3>Key Adapter Interface</h3>
+        <p>Specifies which DB9 pins your key wires are connected to (e.g., CTS-DTR). See <a href="#echo-wiring">Hardware Wiring Specifications (DB9)</a> below.</p>
+
+        <h3>Key Line Polarity</h3>
+        <p>Standard (key down = tone) or Inverted.</p>
+
+        <h3>Parasitic Power</h3>
+        <p>Sends positive voltage to serial pins if your adapter requires it for an internal optoisolator. Only enable this if required by your hardware.</p>
+
+        <h3>Transmitter Port & Transmitter Interface</h3>
+        <p>The COM port used to key your live rig in <strong>F5 Mode</strong> (e.g., Icom IC-7300). You can share the same COM port configured for your KeyDevice to avoid needing a second cable; YAMA coordinates the options to prevent pin conflicts. Configure <strong>Transmitter Interface</strong> to assert the matching pin:</p>
+        <ul>
+            <li><code>DTR</code>: Asserts Pin 4</li>
+            <li><code>RTS</code>: Asserts Pin 7</li>
+            <li><code>Both</code>: Asserts DTR and RTS simultaneously <em>(use depending on your optoisolator/transistor interface; do not enable Both if your rig only needs one line)</em>.</li>
+        </ul>
+        <p>See technical literature on RFI and shack grounding—use short, isolated, properly shielded cables (or manufacturer-engineered USB/PC cables). Read the full <a href="#tx-disclaimer">Transmitter Interface Disclaimer</a> before connecting a rig.</p>
+
+        <h3>Dit/Dah Reverse</h3>
+        <p>Reverses paddle sides (ideal for left-handed operators or reversed TRS wiring).</p>
+
+        <h3>Dit/Dah Memory Threshold (Paddle & Iambic Keyers)</h3>
+        <p><strong>Default: 0.50 (50%)</strong> — The standard sweet spot used by most commercial keyers and a reliable starting point for most operators.</p>
+        <p>While the keyer is actively sending a dit or dah, this setting controls the exact point in that element where the keyer begins listening for the <em>opposite</em> paddle to latch into memory.</p>
+        <ul>
+            <li><strong>Low Extreme (0.0 – 0.25 — Early Latch / Hair-Trigger):</strong> The keyer latches the opposite paddle almost immediately after the current element starts. This favors fast, tight iambic squeezing with a very light touch, but can cause accidental extra dits if a finger lingers a split-second too long or lightly brushes the opposite lever.</li>
+            <li><strong>High Extreme (0.75 – 1.0 — Late Latch / Strict):</strong> The keyer ignores the opposite paddle until the current element is nearly finished (at <code>1.0</code>, element memory is effectively disabled and the paddle must still be held when the element ends). This eliminates accidental extra dits and feels more forgiving for operators transitioning from a straight key or single-lever paddle, though fast squeezes can feel sluggish or drop elements if released too early.</li>
+        </ul>
+
+        <h3 id="echo-wiring">Hardware Wiring Specifications (DB9)</h3>
+        <p>Echo, F4, and F5 interface with hardware keys (straight, cootie, paddle) via a standard USB-to-Serial adapter utilizing a <strong>DB9 terminal block</strong>. No jumpers, no ground, and no resistors are required for the key interface—simply wire your key device as specified by the Key Adapter Interface option above.</p>
+
+        <p><strong>Critical Wiring Notes (Key Input):</strong></p>
+        <p>YAMA reads your key device through the RS-232 control lines of a standard 9-pin serial (DB9) port or USB-to-Serial adapter—not the data lines (RxD/TxD). Typically, an output line (<strong>DTR</strong> or <strong>RTS</strong>) supplies the keying voltage, and closing the key connects it to one of the modem status input lines (<strong>CTS</strong>, <strong>DSR</strong>, <strong>DCD</strong>, or <strong>RI</strong>). Pin numbers are usually molded directly into the plastic connector housing next to each pin. The EIA names are historical, not functionally sensible, however connected rigs and PC documentation still refer to them along with the corresponding pin numbers.</p>
+
+        <p>Holding the DB9 horizontally with the wide edge on top, and viewed from the solder side, the top row is numbered <strong>left-to-right</strong> 1, 2, 3, 4, 5 and the bottom row: 6, 7, 8, 9.</p>
+
+        <table>
+            <thead>
+                <tr>
+                    <th style="text-align: center;">Pin #</th>
+                    <th>EIA Name</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr><td style="text-align: center;">1</td><td>DCD (Data Carrier Detect)</td></tr>
+                <tr><td style="text-align: center;">2</td><td>RxD (Receive Data)</td></tr>
+                <tr><td style="text-align: center;">3</td><td>TxD (Transmit Data)</td></tr>
+                <tr><td style="text-align: center;">4</td><td>DTR (Data Terminal Ready)</td></tr>
+                <tr><td style="text-align: center;">5</td><td>GND (Signal Ground)</td></tr>
+                <tr><td style="text-align: center;">6</td><td>DSR (Data Set Ready)</td></tr>
+                <tr><td style="text-align: center;">7</td><td>RTS (Request to Send)</td></tr>
+                <tr><td style="text-align: center;">8</td><td>CTS (Clear to Send)</td></tr>
+                <tr><td style="text-align: center;">9</td><td>RI (Ring Indicator)</td></tr>
+            </tbody>
+        </table>
+        <ul>
+            <li><strong>NO GND:</strong> The standard DB9 Ground pin (Pin 5) is <strong>not</strong> used for the key interface.</li>
+            <li><strong>Power Lead (Outputs):</strong> Power for the keying circuit is supplied directly via <strong>Pin 4 (DTR)</strong> or <strong>Pin 7 (RTS)</strong>.</li>
+            <li><strong>Listeners (Inputs):</strong> <strong>Pin 8 (CTS)</strong>, <strong>Pin 6 (DSR)</strong>, <strong>Pin 1 (CD)</strong>, or <strong>Pin 9 (RI)</strong>.</li>
+            <li><strong>3.5mm / 2mm TRS Plug Connections (Mandatory Dit/Dah Naming):</strong> To ensure correct paddle logic, contacts must follow Dit/Dah naming rather than left/right:
+                <ul>
+                    <li><strong>Tip:</strong> Dit contact (for 2-wire keys, use this left-most pin in the Ctrl-K dropdown)</li>
+                    <li><strong>Ring:</strong> Dah contact (3-wire keys only)</li>
+                    <li><strong>Sleeve:</strong> Common/Return (wired to the center power pin—DTR or RTS—<em>not</em> chassis ground)</li>
+                </ul>
+            </li>
+        </ul>
+
+        <p>Most users can use the default <code>CTS-DTR</code> combination; other combinations are offered for cables missing certain pins. The EIA names (CTS, DTR, etc.) are historical—focus on the pin numbers for key wiring, though rig manuals will reference the EIA names when configuring F5 transmitter keying or PTT.</p>
+    </div>
+
+    <!-- CTRL-L -->
+    <div class="key-action">
+        <strong>Ctrl-L | c<span class="ui-key">L</span>ear</strong>
+        Clears the current text input area. <em>Note: This uses the second letter of the label because Ctrl-C triggers an immediate app exit in many terminal environments.</em>
+    </div>
+
+    <!-- CTRL-M -->
+    <div class="key-action">
+        <strong>Ctrl-M | <span class="ui-key">M</span>ute (Hot-Key)</strong>
+        Mutes or unmutes YAMA's audio output at any time without pausing playback. The current state is shown on the <span class="blueline">BlueLine</span>.
+    </div>
+
+    <!-- CTRL-N -->
+    <div class="key-action" id="numwords">
+        <strong>Ctrl-N | <span class="ui-key">N</span>umWords</strong>
+        Iteratively copies or truncates the currently loaded input text directly in the app.
+    </div>
+    <div class="screen-details">
+        <p>Suppose your text input area contains: <code>THIS INPUT FILE HAD ONLY 7 WORDS</code>. To quickly scale your practice material, press <strong>Ctrl-N</strong>. The first field defaults to the current word count shown on the <span class="blueline">BlueLine</span>. Decreasing the number trims from the end; increasing it concatenates additional copies of your text in order (trimming any excess at the end). You can also check <strong>Randomize</strong> to shuffle the result. After saving, you can reopen NumWords to <strong>Undo</strong> the resize or adjust it further.</p>
+    </div>
+
+    <!-- CTRL-O -->
+    <div class="key-action" id="options-screen">
+        <strong>Ctrl-O | <span class="ui-key">O</span>ptions</strong>
+        Sets feature modes and formatting filters. Modes shown in blue text have a checkbox acting as an on/off switch. Mutually exclusive modes trigger a warning pop-up.
+    </div>
+    <div class="screen-details">
+        <h3>Word Builder Mode</h3>
+        <p>Plays words progressively (e.g., <code>T</code>, <code>TH</code>, <code>THE</code>, <code>THE</code>) to build head-buffer comprehension. Mutually exclusive with Text Builder. WordBuilder trims outer punctuation/numbers and builds pure-letter words; mixed alphanumeric or symbol strings are skipped. In the example above, the first occurrence of <code>THE</code> is the word fully spelled, and the second is the word as it would normally be heard. If IWR is enabled and the word matches an IWR entry, it will be played once more at the configured IWR speed.</p>
+
+        <h4>Word Separator</h4>
+        <p>If populated, one of the characters or ProSigns will be randomly selected to separate the output of each word (e.g., <code>A AM AM = I IT IT</code>). Use to add a little ICR (Instant Character Recognition) practice, or just a mental cue that the word is done.</p>
+
+        <h4>Sort: Short First</h4>
+        <p>Sorts input words in short-to-long order. (The general sort is random.)</p>
+
+        <h3>Text Builder Mode</h3>
+        <p>Plays input words progressively (e.g., <code>one two three four</code> plays as: <code>one</code>, <code>one</code>, <code>one two</code>, <code>one two three</code>, <code>one two three four</code>). Mutually exclusive with Word Builder. Unlike Word Builder, Text Builder's aim is to build mental buffer for multi-word comprehension.</p>
+
+        <h4>Word Count</h4>
+        <p>Limits the number of words used per Text Builder group (2–25).</p>
+
+        <h4>Text Separator</h4>
+        <p>If populated, this character sequence separates output iterations—giving your mind a cue that the next group is starting, while also letting you practice a specific ProSign or fixed character sequence; unlike Word Builder, the entire separator is used each time (it can even include a space, like: <code>NEXT WORD <KA></code>).</p>
+
+        <h3>Flashcard Mode</h3>
+        <p>Plays a word (or group of words) at the current speed and waits for you to press <strong>Enter</strong> for the next group. You can view the sounded text on screen or use the <strong>Spacebar</strong> hot-key to hide/unhide it. Press <strong>Backspace</strong> to replay the current group, or <strong>Enter</strong> to advance. There are no time limits or grading, though like a physical flashcard, the goal is quick recognition.</p>
+
+        <h4>Word Count</h4>
+        <p>Number of words per flashcard (1–20, default 1).</p>
+
+        <h4>Random Value</h4>
+        <p>Randomizes the number of words per flashcard from 1 up to the Word Count value.</p>
+
+        <h4>Auto-Advance</h4>
+        <p>This option (default Off) takes a number of seconds from 1–5 that the flashed words are displayed on screen before auto-advancing to the next group—saving repeated use of the Enter key. You can still use Enter to advance or Backspace to repeat, which overrides the configured wait.</p>
+
+        <h3>Echo Mode</h3>
+        <p>Enables the echo-back sending feature using an external key device. See <a href="#echo-overview">Ctrl-E | Echo</a> above.</p>
+
+        <h3>Syllablize Words</h3>
+        <p>Plays multi-syllable words by syllable instead of by letter. Limited to 400 common words; all other words are played as-is.</p>
+
+        <h3>Random Word Order</h3>
+        <p>Shuffles the playback order of the entire document's words.</p>
+
+        <h3>Randomize Word Chars</h3>
+        <p>Scrambles the character order within each word so output resembles code groups (e.g., <code>hello world</code> might become <code>olehl rwlod</code>). Mutually exclusive with Word Builder, Text Builder, Flashcard, and Syllablize Words.</p>
+
+        <h3>ProSign Support</h3>
+        <p>Toggles support for bracketed ProSigns (e.g., <code><AR></code>), including in Start/End Messages and separator fields. Does <strong>not</strong> affect the simplified ProSign notations: <code>-</code>, <code>+</code>, or <code>=</code>.</p>
+
+        <h3>Extended Punctuation</h3>
+        <p>Toggles support for extended punctuation marks: <code>: ; " @ ' ( ) $ !</code></p>
+
+        <h3>European & Esperanto Chars</h3>
+        <p>Toggles support for European & Esperanto Morse characters. When enabled, individual characters can still be filtered out using the <strong>European & Esperanto Char Skip</strong> button at the bottom of the Options screen. See <a href="#european">European & Esperanto Morse Table</a>.</p>
+
+        <h3>Use Skip Chars List</h3>
+        <p>Enables Skip List filtering during playback.</p>
+
+        <h4>Skip List</h4>
+        <p>Defines specific characters or ProSigns to silently ignore. Skipped characters are removed rather than replaced with a space, which can affect IWR word matching.</p>
+
+        <h3>Char Repeat Limit</h3>
+        <p>Caps consecutive repeating characters to prevent runaway loops (default 3). Applies only to a single repeated character, not a sequence (e.g., <code>1010</code> is unaffected, whereas <code>Ahhhhhh!</code> is capped). Useful when online books use long strings of periods, dashes, or equals signs as section dividers.</p>
+
+        <h3>Start-Up Delay</h3>
+        <p>Adds a countdown timer (in seconds) before playback begins.</p>
+
+        <h3>Use Start Message</h3>
+        <p>Enables a start message played prior to the main text. Typically used by instructor-sent practice; may serve as an alternative to Start-Up Delay.</p>
+        <h4>Message Text</h4>
+        <p>Default: <code>VVV <KA></code>. (ProSign may be ignored if ProSign Support is disabled.)</p>
+
+        <h3>Use End Message</h3>
+        <p>Enables an end message played after the main text.</p>
+        <h4>Message Text</h4>
+        <p>Default: <code><AR></code>.</p>
+    </div>
+
+    <!-- CTRL-P -->
+    <div class="key-action">
+        <strong>Ctrl-P | <span class="ui-key">P</span>lay / Pause</strong>
+        Starts or pauses playback of the currently loaded text. All modes require text in the Text Input screen before hitting Play (excluding F4 and F5, which are live user-controlled keying).
+    </div>
+
+    <!-- CTRL-Q -->
+    <div class="key-action">
+        <strong>Ctrl-Q | <span class="ui-key">Q</span>uit</strong>
+        Exits YAMA and saves your current option states.
+    </div>
+
+    <!-- CTRL-R -->
+    <div class="key-action">
+        <strong>Ctrl-R | <span class="ui-key">R</span>est (Echo Hot-Key)</strong>
+        Specific to Echo Mode. Acts like an immediate pause, stopping audio and screen activity mid-word. When finished resting, pressing Enter starts fresh on the next word rather than resuming mid-character. Rest does more than Mute (which only silences audio) but less than Stop (Ctrl-S, which terminates the session).
+    </div>
+
+    <!-- CTRL-S -->
+    <div class="key-action">
+        <strong>Ctrl-S | <span class="ui-key">S</span>top</strong>
+        Immediately stops the present mode (cannot be resumed like Pause).
+    </div>
+
+    <!-- CTRL-T -->
+    <div class="key-action" id="timing-screen">
+        <strong>Ctrl-T | <span class="ui-key">T</span>iming</strong>
+        Configures Speed, Tone, and IWR settings. The blue IWR checkbox works just like the mode checkboxes on the Options screen, and is placed here due to its close ties with the IWR speed/tone options and the IWR word editor button.
+    </div>
+    <div class="screen-details">
+        <h3>Timing Method</h3>
+        <p>Choose Standard, Farnsworth, or Wordsworth. Controls how Character Speed and Effective Speed interact.</p>
+
+        <h3>Character Speed</h3>
+        <p>Applies to all timing methods. Determines the speed of dits, dahs, and intra-character spacing, as well as inter-character and word spacing in Standard timing.</p>
+
+        <h3>Effective Speed</h3>
+        <p>A speed lower than Character Speed, used for Farnsworth or Wordsworth spacing. In Farnsworth, it controls both inter-character and word spacing; in Wordsworth, it controls only word spacing (inter-character spacing remains at Character Speed).</p>
+
+        <h3>End Ramp Speed</h3>
+        <p>If set greater than Character Speed, playback speed linearly increases over the course of the session. Speed changes occur only at word boundaries.</p>
+
+        <h3>Tone</h3>
+        <p>Audio frequency (Hz) for YAMA playback and Echo sidetone.</p>
+
+        <h3>IWR Mode</h3>
+        <p>Toggles Instant Word Recognition (fast playback of IWR dictionary words). When enabled, it also affects Word Builder and Text Builder when the words match IWR entries.</p>
+
+        <h4>Speed (IWR)</h4>
+        <p>The speed must exceed the Character Speed value. If the increment is very small, you may not be getting the full value of building up recognition of the new sound at an increased speed, any more than just practicing at your normal speed and then bumping the speed up 1 WPM at a time.</p>
+
+        <h4>Tone (IWR)</h4>
+        <p>The IWR tone should probably match the non-IWR tone. You cannot have only a tone difference between IWR and non-IWR words.</p>
+    </div>
+
+    <!-- CTRL-W -->
+    <div class="key-action" id="wave-screen">
+        <strong>Ctrl-W | <span class="ui-key">W</span>ave</strong>
+        Exports the current text to <code>.wav</code> file(s). Available only when the Text Input/Output screen contains text; Wave files can be created before playback, after playback, or without using live playback at all.
+    </div>
+    <div class="screen-details">
+        <h3>Save Directory</h3>
+        <p>The folder path where files will be saved. If a subdirectory does not exist, it will be created. YAMA never deletes <strong>any</strong> files; using the same directory every time makes cleanup much easier.</p>
+
+        <h3>File Prefix</h3>
+        <p>The prefix added to all generated filenames (e.g., <code>tom_sawyer</code>). A suffix is automatically appended to indicate the timing settings used (e.g., <code>S_30</code> for Standard timing at 30 WPM).</p>
+
+        <h3>Minutes/File & Number of Files</h3>
+        <p>Splits large text blocks into manageable chunks (e.g., ~10 MB) for phones or MP3 players.</p>
+    </div>
+
+    <!-- ESC -->
+    <div class="key-action">
+        <strong>ESC | Close</strong>
+        Cancels and closes menu screens without saving any changed values.
+    </div>
+
+    <!-- SPACEBAR -->
+    <div class="key-action">
+        <strong>Spacebar | Hide/Unhide</strong>
+        Toggles text visibility during audio playback. On-screen text is replaced with asterisks to obscure it for head-copy practice; each press immediately toggles the state.
+    </div>
+
+    <hr>
+
+    <h2 id="supported-chars">Supported Characters & Punctuation</h2>
+
+    <p>YAMA natively supports standard letters <strong>A–Z</strong> and numbers <strong>0–9</strong>, plus:</p>
+    <ul>
+        <li><strong>Basic punctuation:</strong> <code>. , ? /</code></li>
+        <li><strong>Extended punctuation (Enable in Options):</strong> <code>: ; " @ ' ( ) $ !</code></li>
+    </ul>
+    <p><em>Note:</em> An asterisk (<code>*</code>) is only used as a wildcard in the IWR data file; otherwise it is ignored. The <code><</code> and <code>></code> symbols are only used to enclose valid ProSigns; otherwise they are ignored.</p>
+
+    <h3>ProSigns & Equivalents</h3>
+    <p><strong>Supported ProSigns:</strong> For example: <code><SK></code>, <code><SOS></code> (plus additional codes listed in <a href="#prosign">Supported ProSigns</a>).</p>
+    <p>If "ProSign Support" is disabled in Options, bracketed ProSigns will be ignored. However, the standard keyboard equivalents <strong>+</strong> (<code><AR></code>), <strong>=</strong> (<code><BT></code>), and <strong>-</strong> (<code><DU></code>) will still play unless they are also added to the Skip List.</p>
+
+    <h3>European & Esperanto Characters</h3>
+    <p><strong>(Enable in Options)</strong></p>
+    <ul>
+        <li><strong>European Support:</strong> <code>Ä</code>, <code>Á</code>, <code>Å</code>, <code>Ch</code>, <code>É</code>, <code>Ñ</code>, <code>Ö</code>, <code>Ü</code>, <code>À</code>, <code>È</code>, <code>Ç</code></li>
+        <li><strong>Esperanto Support:</strong> <code>Ĉ</code>, <code>Ĝ</code>, <code>Ĥ</code>, <code>Ĵ</code>, <code>Ŝ</code>, <code>Ŭ</code></li>
+    </ul>
+    <p>If European or Esperanto characters appear in your input text (for example, pasted from a file or web page), they will sound appropriately. If you need to type them manually on a standard US keyboard, you will need to use your operating system's character-entry method (such as Alt-codes or the Win+. picker on Windows, Option-key combinations on macOS, or a Compose key on Linux). See <a href="#european">European & Esperanto Morse Table</a>.</p>
+
+    <h3>The Skip List & Contractions</h3>
+    <p>You can define specific characters or ProSigns to silently skip during playback (Options → Skip List).</p>
+    <p><em>Important Apostrophe Rule:</em> If you add the apostrophe (<code>'</code>) to your Skip List, YAMA will automatically expand 17 common English contractions before removing any remaining apostrophes (e.g., <code>DON'T</code> becomes <code>DO NOT</code>).</p>
+
+    <hr>
+
+    <h2 id="tx-disclaimer">Transmitter Interface Disclaimer (F5 Live Keying)</h2>
+
+    <div class="danger">
+        <p>YAMA provides the software logic and serial line switching required to key an external transmitter, but <strong>you are strictly responsible for the physical hardware interface and the decision to use it.</strong></p>
+        <p><strong>The author of YAMA assumes zero liability for damaged computer hardware, damaged radios, or erratic transmitter behavior. You build and connect hardware interfaces entirely at your own risk. Compliance with all licensing and RF regulations is strictly the responsibility of the control operator.</strong></p>
+    </div>
+
+    <p>YAMA toggles the DB9 <strong>RTS</strong> and/or <strong>DTR</strong> leads in synchrony with your keying. Some rigs use just one lead, while others use the second for PTT. Do not use one output to drive both, and do not configure YAMA to use both if only one is connected. Unlike the key device interface, the transmitter interface <em>does</em> use the ground lead (DB9 Pin 5) to complete the path for your optoisolator, transistor, or keying circuit. Available current is determined by your USB-to-Serial adapter (usually very small), with the driver providing positive voltage (typically +5V to +8V) to forward-bias an optoisolator.</p>
+
+    <p>Because there are thousands of combinations of radios, USB-to-Serial adapters, and voltage requirements, it is impossible to provide a single universal wiring schematic. Always manage electrical risk using standard safety practices and manufacturer guidance:</p>
+
+    <ul>
+        <li><strong>Use Built-In USB Interfaces When Available:</strong> Many modern rigs already have built-in USB keying circuits and protection that can be configured to use YAMA's RTS and/or DTR leads. This is the safest and best approach. Use only the USB cable specified by your rig's manufacturer.</li>
+        <li><strong>Optoisolation Is Strongly Recommended Second Choice:</strong> Connecting a PC serial port directly to a radio key line without an optoisolator or isolation relay risks ground loops, RF interference (RFI) in your USB subsystem, or catastrophic voltage spikes to your computer.</li>
+        <li><strong>Know Your Radio:</strong> Modern solid-state radios typically use low-voltage, positive keying. Older tube amplifiers and transceivers often use high-voltage grid-block keying (frequently carrying high negative voltages) that will instantly destroy modern PC components if connected directly.</li>
+        <li><strong>User Responsibility:</strong> Consult your specific radio and serial adapter manuals to verify safe voltage and current limits.</li>
+    </ul>
+
+    <h3>Additional Information</h3>
+    <p>Examples of optoisolated keying circuits (similar to standard designs used by K1EL and others) can be found in the <em>ARRL Handbook</em> and qualified online sources, along with in-shack RF considerations (such as <em>ARRL Grounding and Bonding</em>). Many circuits use a standard optoisolator chip, a current-limiting resistor (e.g., 470Ω to 1kΩ) on the serial side, and reverse-bias diode protection. Optoisolator datasheets should provide information about necessary resistors or diodes to protect the input of their device. See <a href="#keydevice-screen">KeyDevice Screen (Ctrl-K)</a> for Transmitter Port options.</p>
+
+    <hr>
+
+    <h2 id="iwr-details">IWR — Instant Word Recognition</h2>
+
+    <p>IWR is a head-copy feature that matches words in your input text, overrides the active timing mode, and plays matched words at an increased speed using Standard timing. To customize your list, edit <code>yamaIWR.txt</code> from the Timing screen (<strong>Ctrl-T</strong>). Be sure to press <strong>Save</strong> on both the IWR Edit screen and the Timing screen if you also changed options.</p>
+
+    <p>List one word per line. A trailing asterisk (e.g., <code>qsl*</code>) matches the word even when followed by punctuation (<code>qsl?</code>, <code>qsl.</code>, <code>qsl,</code>, <code>qsl:</code>). IWR builds a dictionary of familiar sounds at higher speed—much like recognizing <code>CQ</code> or <code>5NN</code> instantly above your normal copy speed.</p>
+
+    <p>By default, YAMA stores <code>yamaIWR.txt</code> in your operating system's standard user configuration folder inside a <code>YAMA</code> subdirectory (for example, <code>%APPDATA%\YAMA\yamaIWR.txt</code> on Windows, <code>~/Library/Application Support/YAMA/</code> on macOS, or <code>~/.config/YAMA/</code> on Linux). You can override this by placing a <code>yamaIWR.txt</code> file in the same directory from which you launch YAMA—handy if you prefer editing it with your own text editor.</p>
+
+    <hr>
+
+    <h2 id="troubleshooting">Troubleshooting</h2>
+
+    <h3>Hardware & Setup Issues</h3>
+    <ul>
+        <li><strong>No COM Port Found:</strong> Ensure your USB-to-Serial adapter is plugged in before starting YAMA, or click <strong>Refresh Ports</strong> on the KeyDevice screen (Ctrl-K).</li>
+        <li><strong>Status Line Says "NO INPUT":</strong> YAMA is not detecting key closures. Verify your wires are connected to the exact DB9 pins selected in the Key Adapter Interface dropdown (Ctrl-K).</li>
+    </ul>
+
+    <h3>Audio & Runtime Issues</h3>
+    <ul>
+        <li><strong>No Audio Playing:</strong> Check your PC's master volume and ensure you didn't accidentally press <strong>Ctrl-M</strong> (Mute). Check the <span class="blueline">BlueLine</span> at the bottom—if it shows <code>Mute: Y</code>, press Ctrl-M to unmute.</li>
+        <li><strong>Missing Sidetone in Echo Mode:</strong> Verify that <strong>Sidetone</strong> is checked on the Echo screen (Ctrl-E). Sidetone also will not play if you start keying <em>before</em> the "Key Now" alert fires.</li>
+        <li><strong>App Freezes / Continuous Tone:</strong> Plugging in or unplugging Bluetooth/USB headphones while YAMA is running can cause the Windows audio engine to hang. If you hear a stuck tone, restart YAMA.</li>
+    </ul>
+
+    <h3 id="garbled">Garbled CW Keying</h3>
+    <ul>
+        <li><strong>Mismatched Key Device:</strong> Plugging in a Straight Key while YAMA is configured for a Paddle bridges a contact continuously, causing an infinite stream of dits or dahs. Always match your physical key to the Key Device Type in Ctrl-K.</li>
+        <li><strong>Dits and Dahs Are Backwards:</strong> Check <strong>Dit/Dah Reverse</strong> on the KeyDevice screen (Ctrl-K).</li>
+        <li><strong>Continuous Long Dah Upon Plugin:</strong> Key line polarity is reversed. Change <strong>Key Line Polarity</strong> in Ctrl-K from Standard to Inverted.</li>
+    </ul>
+
+    <h3 id="pagup">Dynamic Speed Keys Don't Function</h3>
+    <ul>
+        <li><strong>NumLock Is On:</strong> On laptops where <code>PgUp</code>/<code>PgDn</code>/<code>Home</code>/<code>End</code> share the numeric keypad, make sure <strong>NumLock is OFF</strong>—otherwise those keys send digits instead of adjusting speed.</li>
+        <li><strong>Home / End Ignored:</strong> <code>Home</code>/<code>End</code> adjust IWR speed; they are silently ignored in Echo Mode (where IWR does not apply) and whenever IWR is not enabled. If you see the BlueLine speed changing, it will take effect on the next IWR word match.</li>
+    </ul>
+
+    <hr>
+
+    <h2 id="appendices">Reference & Appendices</h2>
+
+    <h3 id="hot-keys">Hot-Keys</h3>
+    <p>YAMA supports the following hot-keys, which trigger immediate actions when context allows and do not appear on the top menu bar. State changes made by hot-keys remain active until changed or the app exits. <em>(Editing keys are specific to the Text Input/Output and IWR edit screens, are inactive during play, and are not persistent.)</em></p>
+    <ul>
+        <li><strong>F3:</strong> Opens the File Selection screen (same as Ctrl-F).</li>
+        <li><strong>F4:</strong> Opens the Practice Oscillator screen.</li>
+        <li><strong>F5:</strong> Opens the Live Transmitting screen.</li>
+        <li><strong>F12:</strong> About screen.</li>
+        <li><strong>Ctrl-M:</strong> Toggles audio Mute (state shown on the <span class="blueline">BlueLine</span>).</li>
+        <li><strong>Ctrl-A:</strong> Toggles Auto-Retry in Echo Mode so errors automatically replay the group without pressing Backspace (state shown on the <span class="blueline">BlueLine</span>).</li>
+        <li><strong>Spacebar:</strong> Toggles text visibility (asterisks) on the Text Input/Output screen.</li>
+        <li><strong>PgUp / PgDn:</strong> Increments/decrements the active Character Speed set on the Timing screen. <em>Tip: On laptops where PgUp/PgDn/Home/End share the numeric keypad, make sure NumLock is OFF—otherwise those keys send digits instead of adjusting speed.</em></li>
+        <li><strong>Home / End:</strong> Increments/decrements the active IWR Speed set on the Timing screen. Not available in Echo Mode.</li>
+    </ul>
+
+    <h3 id="prosign">Supported ProSigns</h3>
+    <p>ProSigns may be used anywhere supported characters are accepted: input text, Start/End messages, and field separators. They are case-insensitive and are the only place <code><</code> and <code>></code> are not ignored. Keyboard shortcuts <code>+</code>, <code>=</code>, and <code>-</code> sound as <code><AR></code>, <code><BT></code>, and <code><DU></code> respectively. <code><BK></code> is accepted as a ProSign but is sent as two letters.</p>
+    <table>
+        <thead>
+            <tr><th>ProSign</th><th>Morse</th><th>ProSign</th><th>Morse</th></tr>
+        </thead>
+        <tbody>
+            <tr><td><code><AR></code></td><td><code>.-.-.</code></td><td><code><SN></code></td><td><code>...-.</code></td></tr>
+            <tr><td><code><AS></code></td><td><code>.-...</code></td><td><code><BK></code></td><td><code>-... -.-</code></td></tr>
+            <tr><td><code><BT></code></td><td><code>-...-</code></td><td><code><HH></code></td><td><code>........</code></td></tr>
+            <tr><td><code><KA></code></td><td><code>-.-.-</code></td><td><code><DU></code></td><td><code>-....-</code></td></tr>
+            <tr><td><code><SK></code></td><td><code>...-.-</code></td><td><code><SOS></code></td><td><code>...---...</code></td></tr>
+            <tr><td><code><VA></code></td><td><code>...-.-</code></td><td><code><CH></code></td><td><code>----</code></td></tr>
+            <tr><td><code><VE></code></td><td><code>...-.</code></td><td></td><td></td></tr>
+        </tbody>
+    </table>
+
+    <h3 id="european">European & Esperanto Morse Table</h3>
+    <table>
+        <thead>
+            <tr><th>Character</th><th>Name</th><th>Morse</th></tr>
+        </thead>
+        <tbody>
+            <tr><td><code>Ä</code></td><td>Euro: A-umlaut</td><td><code>.-.-</code></td></tr>
+            <tr><td><code>Ö</code></td><td>Euro: O-umlaut</td><td><code>---.</code></td></tr>
+            <tr><td><code>Ü</code></td><td>Euro: U-umlaut</td><td><code>..--</code></td></tr>
+            <tr><td><code>É</code></td><td>Euro: E-acute</td><td><code>..-..</code></td></tr>
+            <tr><td><code>Á</code></td><td>Euro: A-acute</td><td><code>.--.-</code></td></tr>
+            <tr><td><code>Å</code></td><td>Euro: A-ring</td><td><code>.--.-</code></td></tr>
+            <tr><td><code>Ç</code></td><td>Euro: C-cedilla</td><td><code>-.-..</code></td></tr>
+            <tr><td><code>Ñ</code></td><td>Euro: N-tilde</td><td><code>--.--</code></td></tr>
+            <tr><td><code>À</code></td><td>Euro: A-grave</td><td><code>.--.-</code></td></tr>
+            <tr><td><code>È</code></td><td>Euro: E-grave</td><td><code>.-..-</code></td></tr>
+            <tr><td><code>Ĉ</code></td><td>Esperanto: C-circumflex</td><td><code>-.-..</code></td></tr>
+            <tr><td><code>Ĝ</code></td><td>Esperanto: G-circumflex</td><td><code>--.-.</code></td></tr>
+            <tr><td><code>Ĥ</code></td><td>Esperanto: H-circumflex</td><td><code>----</code></td></tr>
+            <tr><td><code>Ĵ</code></td><td>Esperanto: J-circumflex</td><td><code>.---.</code></td></tr>
+            <tr><td><code>Ŝ</code></td><td>Esperanto: S-circumflex</td><td><code>...-.</code></td></tr>
+            <tr><td><code>Ŭ</code></td><td>Esperanto: U-breve</td><td><code>..--</code></td></tr>
+        </tbody>
+    </table>
+
+    <h3 id="blueline"><span class="blueline">BlueLine</span> Details</h3>
+    <p>The <span class="blueline">BlueLine</span> at the bottom of the main screen updates dynamically based on YAMA's current state. It displays key Timing screen (Ctrl-T) settings (timing mode, character/effective speed, IWR state and speed), active hot-key states (Mute Ctrl-M, Auto-Retry Ctrl-A), and a Word Count with an estimated play time. Before Play (Ctrl-P) begins, the Word Count reflects the main window text (excluding Word Builder / Text Builder expansion). Once Play starts, it changes to <code>current/total</code>. At the end of play, the DataStats (Ctrl-D) screen shows exact practice time, word count, and IWR matches.</p>
+
+    <h3 id="inputmaterial">Creating Input Material</h3>
+    <p>Many apps provide canned lists of words, abbreviations, and Q-signals, yet they rarely match exactly what the user wants to practice. Today, you can use any free AI assistant (Claude, ChatGPT, Gemini, etc.) to generate custom plain-text practice lists in seconds—just specify a word count and ask for plain text (they tend to use formatting).</p>
+    <p>For example, asking <strong>Gemini</strong> to <em>"create a random list of 50 words including some common English, some ham abbreviations, and Q-signals, plain text"</em> produced this ready-to-use text, which you can paste directly into YAMA, save as a .txt file, or resize with <a href="#numwords">NumWords</a>:</p>
+    <div class="sample-box">
+        QTH THE RIG SIGNAL QRM AND PSE RADIO QSL FROM FB QSB COPY UR WITH QSO ANT GOOD QRZ TU BAND QRN THIS OM QSY SEND RST FOR QRP WX TIME QRT AGN WORK QRL DE WIRE QRO HR POWER QRQ TNX CALL QRS CQ HEAR QTR CUL VERY MUCH
+    </div>
+
+    <h3 id="reset">Resetting Options</h3>
+    <p>You can reset all YAMA options by having the app rebuild <code>yama_config2.json</code> (which replaces the pre-v1.7 <code>yama_config.json</code>).</p>
+    <p class="red-text">Warning: Do not edit this file manually—the format is strict. If it becomes corrupted, delete it or run <code>yama.exe SetDefaultOptions</code> from a terminal window. This will not overwrite your <code>yamaIWR.txt</code> file.</p>
+    <p>On all operating systems, this file is stored in the <code>YAMA</code> folder inside your OS's standard application-data directory (using "yama" in filenames makes them easy to search for).</p>
+
+    <hr>
+
+    <p>You can email me at <a href="mailto:wa2nfn@gmail.com">wa2nfn@gmail.com</a> if you find something that needs clarification, a bug, a typo, or a numeric limit you feel should be changed.</p>
+
+    <div class="floating-nav">
+        <button type="button" onclick="history.back()" title="Return to previous spot">← Back</button>
+        <a href="#top" title="Jump to top">↑ Top</a>
+    </div>
+
+</body>
+</html>
