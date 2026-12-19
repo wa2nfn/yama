@@ -6,8 +6,6 @@ import (
 	"sync"
 	"time"
 	"yama/config"
-
-	"go.bug.st/serial"
 )
 
 type KeyerStats struct {
@@ -104,15 +102,11 @@ func EvaluatePaddleAction(device string, rdit, rdah, mdit, mdah, lastWasDit bool
 }
 
 func RunKeyer(device string,
-	monitorPin1 string,
-	powerPin string,
-	monitorPin2 string,
+	input KeyInput,
 	lastGroup []string,
 	groupSendMS int,
 	responseMS int,
 	tp TimingProfile,
-	p serial.Port,
-	idleInputState bool,
 	ditdahThreshold float64, // Now passed as float, e.g. 0.50
 ) (KeyerResult, error) {
 
@@ -163,37 +157,6 @@ func RunKeyer(device string,
 			time.Sleep(50 * time.Millisecond)
 			player.Pause()
 		}()
-	}
-
-	useDTR := (powerPin == "DTR") || config.User.KeyParasiticPower
-	useRTS := (powerPin == "RTS") || config.User.KeyParasiticPower
-	_ = p.SetDTR(useDTR)
-	_ = p.SetRTS(useRTS)
-
-	ditPin := monitorPin1
-	dahPin := monitorPin2
-	if config.User.KeyerReversed && device != "Cootie" {
-		ditPin = monitorPin2
-		dahPin = monitorPin1
-	}
-
-	getMonitorState := func(ms *serial.ModemStatusBits, pin string) bool {
-		switch pin {
-		case "CD", "DCD":
-			return ms.DCD
-		case "DSR":
-			return ms.DSR
-		case "RI":
-			return ms.RI
-		case "CTS":
-			fallthrough
-		default:
-			return ms.CTS
-		}
-	}
-
-	isKeyDown := func(currentState bool) bool {
-		return currentState != idleInputState
 	}
 
 	respDur := time.Duration(responseMS) * time.Millisecond
@@ -279,12 +242,8 @@ func RunKeyer(device string,
 			case <-stopPolling:
 				return
 			default:
-				// FIX 1: Use the guaranteed local parameter 'p', NOT the global ActiveEchoPort!
-				ms, err := p.GetModemStatusBits()
+				currDit, currDah, err := input.ReadState()
 				if err == nil {
-					currDit := isKeyDown(getMonitorState(ms, ditPin))
-					currDah := isKeyDown(getMonitorState(ms, dahPin))
-
 					mu.Lock()
 					realtimeDit = currDit
 					realtimeDah = currDah
@@ -302,7 +261,7 @@ func RunKeyer(device string,
 
 					if isPlaying {
 						elapsed := time.Since(elementStartTime).Seconds()
-						// FIX 2: Zero-division crash protection (same as oscillator)
+						// Zero-division crash protection (same as oscillator)
 						if currentElementDur.Seconds() > 0 {
 							threshLimit := currentElementDur.Seconds() * ditdahThreshold
 							if elapsed >= threshLimit {

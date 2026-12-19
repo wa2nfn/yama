@@ -25,15 +25,19 @@ func showKeyDeviceOptions() {
 		"CD:1-RTS:7-RI:9",
 		"CTS:8-RTS:7-RI:9"}
 
+	xmtrInterfaceOptions := []string{"DTR:4", "RTS:7", "Both"}
+
 	// --- Port Setup ---
-	ports, _ := morse.GetSerialPorts()
-	clean := []string{"None"}
-	for _, p := range ports {
-		if strings.TrimSpace(p) != "" && strings.TrimSpace(p) != "None" {
-			clean = append(clean, p)
+	rawPorts, _ := morse.GetSerialPorts()
+	keyPorts := []string{"None", "VBand"}
+	txPorts := []string{"None"}
+	for _, p := range rawPorts {
+		p = strings.TrimSpace(p)
+		if p != "" && p != "None" && p != "VBand" {
+			keyPorts = append(keyPorts, p)
+			txPorts = append(txPorts, p)
 		}
 	}
-	ports = clean
 
 	keyDeviceLabels := []string{"Straight/Bug/Cootie (2 wire)", "Paddle", "Cootie (3 wire)", "IambicA", "IambicB", "Ultimatic"}
 	keyDeviceValues := []string{"Straight/Bug", "Paddle", "Cootie", "IambicA", "IambicB", "Ultimatic"}
@@ -57,19 +61,19 @@ func showKeyDeviceOptions() {
 
 	echoPortDrop := tview.NewDropDown().
 		SetLabel("Key Device Port").
-		SetOptions(ports, nil)
+		SetOptions(keyPorts, nil)
 	echoPortDrop.SetFieldBackgroundColor(tcell.ColorBlue)
 	echoPortDrop.SetFieldTextColor(tcell.ColorWhite)
 
 	xmtrPortDrop := tview.NewDropDown().
 		SetLabel("Transmitter Port").
-		SetOptions(ports, nil)
+		SetOptions(txPorts, nil)
 	xmtrPortDrop.SetFieldBackgroundColor(tcell.ColorBlue)
 	xmtrPortDrop.SetFieldTextColor(tcell.ColorWhite)
 
 	xmtrInterfaceDrop := tview.NewDropDown().
 		SetLabel("Transmitter Interface").
-		SetOptions([]string{"DTR:4", "RTS:7", "Both"}, nil).
+		SetOptions(xmtrInterfaceOptions, nil).
 		SetCurrentOption(0)
 	xmtrInterfaceDrop.SetFieldBackgroundColor(tcell.ColorBlue)
 	xmtrInterfaceDrop.SetFieldTextColor(tcell.ColorWhite)
@@ -80,58 +84,6 @@ func showKeyDeviceOptions() {
 		SetCurrentOption(0)
 	keyLineWireDrop.SetFieldBackgroundColor(tcell.ColorBlue)
 	keyLineWireDrop.SetFieldTextColor(tcell.ColorWhite)
-
-	// --- SMART TRANSMITTER INTERFACE FILTERING ---
-	isInitializing := true
-
-	updateXmtrInterface := func(targetSelection string) {
-		_, echoPort := echoPortDrop.GetCurrentOption()
-		_, xmtrPort := xmtrPortDrop.GetCurrentOption()
-		_, adapterWire := keyLineWireDrop.GetCurrentOption()
-
-		if targetSelection == "" {
-			_, targetSelection = xmtrInterfaceDrop.GetCurrentOption()
-		}
-
-		availableOptions := []string{"DTR:4", "RTS:7", "Both"}
-
-		if echoPort == xmtrPort && echoPort != "None" && echoPort != "" {
-			if strings.Contains(adapterWire, "DTR") {
-				availableOptions = []string{"RTS:7"}
-			} else if strings.Contains(adapterWire, "RTS") {
-				availableOptions = []string{"DTR:4"}
-			}
-		}
-
-		xmtrInterfaceDrop.SetOptions(availableOptions, nil)
-
-		var newIdx int
-		for i, opt := range availableOptions {
-			if opt == targetSelection {
-				newIdx = i
-				break
-			}
-		}
-		xmtrInterfaceDrop.SetCurrentOption(newIdx)
-	}
-
-	echoPortDrop.SetSelectedFunc(func(text string, index int) {
-		if !isInitializing {
-			updateXmtrInterface("")
-		}
-	})
-
-	xmtrPortDrop.SetSelectedFunc(func(text string, index int) {
-		if !isInitializing {
-			updateXmtrInterface("")
-		}
-	})
-
-	keyLineWireDrop.SetSelectedFunc(func(text string, index int) {
-		if !isInitializing {
-			updateXmtrInterface("")
-		}
-	})
 
 	keyerReversedCb := tview.NewCheckbox().
 		SetLabel("Dit/Dah Side Reverse")
@@ -148,8 +100,6 @@ func showKeyDeviceOptions() {
 
 	// RESET
 	resetState := func() {
-		isInitializing = true
-
 		var kdIndex int
 		for i, opt := range keyDeviceValues {
 			if config.User.KeyDevice == opt {
@@ -187,7 +137,7 @@ func showKeyDeviceOptions() {
 		}
 
 		var echoIdx int
-		for i, p := range ports {
+		for i, p := range keyPorts {
 			if p == config.User.KeyerPort {
 				echoIdx = i
 				break
@@ -196,7 +146,7 @@ func showKeyDeviceOptions() {
 		echoPortDrop.SetCurrentOption(echoIdx)
 
 		var xmtrIdx int
-		for i, p := range ports {
+		for i, p := range txPorts {
 			if p == config.User.TransmitterPort {
 				xmtrIdx = i
 				break
@@ -204,8 +154,14 @@ func showKeyDeviceOptions() {
 		}
 		xmtrPortDrop.SetCurrentOption(xmtrIdx)
 
-		updateXmtrInterface(config.User.TransmitterInterface)
-		isInitializing = false
+		var xmtrIfcIdx int
+		for i, opt := range xmtrInterfaceOptions {
+			if opt == config.User.TransmitterInterface || (config.User.TransmitterInterface != "" && strings.HasPrefix(opt, config.User.TransmitterInterface)) {
+				xmtrIfcIdx = i
+				break
+			}
+		}
+		xmtrInterfaceDrop.SetCurrentOption(xmtrIfcIdx)
 	}
 
 	form.AddTextView("", "", 0, 1, false, false)
@@ -238,16 +194,16 @@ func showKeyDeviceOptions() {
 
 		_, txIfc := xmtrInterfaceDrop.GetCurrentOption()
 		if txIfc == "" {
-			txIfc = "DTR"
+			txIfc = "DTR:4"
 		}
 
 		if ePort == xPort && ePort != "None" && ePort != "" {
 			if txIfc == "Both" {
-				errors = append(errors, "COM Port Conflict: You cannot use 'Both' for Transmitter Interface when sharing a single COM port.")
-			} else if strings.Contains(adapterWire, "DTR") && txIfc == "DTR" {
-				errors = append(errors, "COM Port Conflict: DTR is used by your Key Adapter. Please select RTS for the Transmitter Interface.")
-			} else if strings.Contains(adapterWire, "RTS") && txIfc == "RTS" {
-				errors = append(errors, "COM Port Conflict: RTS is used by your Key Adapter. Please select DTR for the Transmitter Interface.")
+				errors = append(errors, "Shared COM Port ("+ePort+"): Transmitter Interface cannot be 'Both' when sharing a port with Key Device. Select the unused pin (DTR:4 or RTS:7) or use a separate port.")
+			} else if strings.Contains(adapterWire, "DTR") && strings.HasPrefix(txIfc, "DTR") {
+				errors = append(errors, "Shared COM Port ("+ePort+"): Pin 4 (DTR) is already used by Key Adapter. Select RTS:7 for Transmitter Interface or use a separate port.")
+			} else if strings.Contains(adapterWire, "RTS") && strings.HasPrefix(txIfc, "RTS") {
+				errors = append(errors, "Shared COM Port ("+ePort+"): Pin 7 (RTS) is already used by Key Adapter. Select DTR:4 for Transmitter Interface or use a separate port.")
 			}
 		}
 
@@ -303,19 +259,22 @@ func showKeyDeviceOptions() {
 		_, currentXmtrText := xmtrPortDrop.GetCurrentOption()
 
 		freshPorts, _ := morse.GetSerialPorts()
-		freshClean := []string{"None"}
+		freshKeyPorts := []string{"None", "VBand"}
+		freshTxPorts := []string{"None"}
 		for _, p := range freshPorts {
-			if strings.TrimSpace(p) != "" && strings.TrimSpace(p) != "None" {
-				freshClean = append(freshClean, p)
+			p = strings.TrimSpace(p)
+			if p != "" && p != "None" && p != "VBand" {
+				freshKeyPorts = append(freshKeyPorts, p)
+				freshTxPorts = append(freshTxPorts, p)
 			}
 		}
 
-		echoPortDrop.SetOptions(freshClean, nil)
-		xmtrPortDrop.SetOptions(freshClean, nil)
+		echoPortDrop.SetOptions(freshKeyPorts, nil)
+		xmtrPortDrop.SetOptions(freshTxPorts, nil)
 
-		restoreSelection := func(dd *tview.DropDown, targetText string) {
+		restoreSelection := func(dd *tview.DropDown, options []string, targetText string) {
 			var restoredIdx int
-			for i, opt := range freshClean {
+			for i, opt := range options {
 				if opt == targetText {
 					restoredIdx = i
 					break
@@ -324,11 +283,8 @@ func showKeyDeviceOptions() {
 			dd.SetCurrentOption(restoredIdx)
 		}
 
-		restoreSelection(echoPortDrop, currentMonitorText)
-		restoreSelection(xmtrPortDrop, currentXmtrText)
-
-		_, currentXmtrIfc := xmtrInterfaceDrop.GetCurrentOption()
-		updateXmtrInterface(currentXmtrIfc)
+		restoreSelection(echoPortDrop, freshKeyPorts, currentMonitorText)
+		restoreSelection(xmtrPortDrop, freshTxPorts, currentXmtrText)
 	}
 
 	form.AddButton("Save", onSave)

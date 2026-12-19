@@ -183,17 +183,13 @@ func decodeSymbol(pulses []Pulse, dot, dash time.Duration) string {
 	return ""
 }
 
-// Takes the already-open port `p` and `idleInputState` baseline.
+// RunEcho reads straight-key / bug / cootie input from any KeyInput implementation.
 func RunEcho(
-	pin1 string,
-	power string,
-	pin2 string,
+	input KeyInput,
 	lastGroup []string,
 	groupSendMS int,
 	responseMS int,
 	tp TimingProfile,
-	p serial.Port,
-	idleInputState bool,
 	keyDevice string,
 ) (EchoResult, error) {
 
@@ -295,58 +291,22 @@ func RunEcho(
 	var resCharGaps []time.Duration
 	var resWordGaps []time.Duration
 
-	// 1. APPLY POWER TO THE LINE
-	useDTR := (power == "DTR") || config.User.KeyParasiticPower
-	useRTS := (power == "RTS") || config.User.KeyParasiticPower
-	_ = p.SetDTR(useDTR)
-	_ = p.SetRTS(useRTS)
-
-	// 2. HANDLE KEYER REVERSE
-	ditPin := pin1
-	dahPin := pin2
-	if config.User.KeyerReversed && strings.ToLower(keyDevice) != "cootie" {
-		ditPin = pin2
-		dahPin = pin1
-	}
-
-	getPinState := func(pin string, ms *serial.ModemStatusBits) bool {
-		switch pin {
-		case "CD", "DCD":
-			return ms.DCD
-		case "DSR":
-			return ms.DSR
-		case "RI":
-			return ms.RI
-		case "CTS":
-			fallthrough
-		default:
-			return ms.CTS
+	readKeyDown := func() (bool, error) {
+		dit, dah, err := input.ReadState()
+		if err != nil {
+			return false, err
 		}
-	}
-
-	isKeyDown := func(ms *serial.ModemStatusBits) bool {
-		state1 := getPinState(ditPin, ms)
-		down1 := (state1 != idleInputState)
-
 		if strings.ToLower(keyDevice) == "cootie" {
-			state2 := getPinState(dahPin, ms)
-			down2 := (state2 != idleInputState)
-			return down1 || down2 // Cootie closes circuit on either paddle hit
+			return dit || dah, nil // Cootie closes circuit on either paddle hit
 		}
-
-		return down1 // Straight key only checks the primary pin
+		return dit, nil // Straight key only checks the primary pin
 	}
-	// ---------------------------------
 
-	ms, err := p.GetModemStatusBits()
+	lastState, err := readKeyDown()
 	if err != nil {
-		log.Println("EXITING: Initial modem read error:", err)
+		log.Println("EXITING: Initial key input read error:", err)
 		return EchoResult{Success: false, Error: "modem read error"}, err
 	}
-
-	// Force baseline synchronization
-	idleInputState = config.User.KeyLineIdlePolarity
-	lastState := isKeyDown(ms)
 
 	// Wait for key-up if the operator keyed early (never flip polarity)
 	for lastState {
@@ -354,12 +314,10 @@ func RunEcho(
 			return EchoResult{Success: false, Error: "retry"}, nil
 		}
 
-		ms, err = p.GetModemStatusBits()
+		lastState, err = readKeyDown()
 		if err != nil {
 			return EchoResult{Success: false, Error: "modem read error"}, err
 		}
-
-		lastState = isKeyDown(ms)
 		time.Sleep(1 * time.Millisecond)
 	}
 
@@ -437,12 +395,10 @@ func RunEcho(
 			return EchoResult{Chars: chars, RawTimings: pulses, WordGaps: resWordGaps, Stats: compileStats(), Success: true, Error: "early_finish"}, nil
 		}
 
-		ms, err = p.GetModemStatusBits()
+		keyDown, err := readKeyDown()
 		if err != nil {
 			return EchoResult{Success: false, Error: "modem read error"}, err
 		}
-
-		keyDown := isKeyDown(ms)
 
 		if !started {
 			if keyDown {

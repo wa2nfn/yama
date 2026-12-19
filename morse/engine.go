@@ -45,7 +45,7 @@ func RunIWR(text string, iwrMan *IWRManager) {
 			config.SaveConfig()
 
 			if OnStatusUpdate != nil {
-				OnStatusUpdate(" [red]Echo requires a selected COM port! Echo disabled. [yellow]Press ENTER.")
+				OnStatusUpdate(" [red]Echo requires a selected COM port or VBand! Echo disabled. [yellow]Press ENTER.")
 			}
 
 			waitMutex.Lock()
@@ -74,71 +74,111 @@ func RunIWR(text string, iwrMan *IWRManager) {
 			return
 		}
 
-		if ActiveEchoPort != nil {
-			ActiveEchoPort.Close()
-		}
+		if config.User.KeyerPort == "VBand" {
+			// Verify VBand is supported on this OS; no serial port needed.
+			if _, vbErr := NewVBandKeyInput(config.User.KeyDevice); vbErr != nil {
+				config.User.Echo = false
+				config.SaveConfig()
 
-		mode := &serial.Mode{
-			BaudRate: config.User.KeyerPortSpeed,
-			Parity:   serial.NoParity,
-			StopBits: serial.OneStopBit,
-			DataBits: 8,
-		}
+				if OnStatusUpdate != nil {
+					OnStatusUpdate(fmt.Sprintf(" [red]VBand Error: %v - Echo disabled. [yellow]Press ENTER.", vbErr))
+				}
 
-		var openErr error
-		ActiveEchoPort, openErr = serial.Open(config.User.KeyerPort, mode)
-
-		if openErr != nil {
-			config.User.Echo = false
-			config.SaveConfig()
-
-			if OnStatusUpdate != nil {
-				OnStatusUpdate(fmt.Sprintf(" [red]Port Error (%s) - Echo disabled. [yellow] Insert a cable, renable Echo in Ctrl-O screen. Press ENTER.", config.User.KeyerPort))
-			}
-
-			waitMutex.Lock()
-			isWaitingForKey = true
-			waitMutex.Unlock()
-			select {
-			case <-waitActionChan:
-			default:
-			}
-
-		WaitErr2:
-			for !IsStopping {
+				waitMutex.Lock()
+				isWaitingForKey = true
+				waitMutex.Unlock()
 				select {
 				case <-waitActionChan:
-					break WaitErr2
-				case <-time.After(50 * time.Millisecond):
+				default:
 				}
-			}
-			waitMutex.Lock()
-			isWaitingForKey = false
-			waitMutex.Unlock()
 
-			if OnStatusUpdate != nil {
-				OnStatusUpdate("STOP")
-			}
-			if OnEchoRuntimeFailure != nil {
-				OnEchoRuntimeFailure("port-failure")
-			}
-			return
-		}
+			WaitErrVB:
+				for !IsStopping {
+					select {
+					case <-waitActionChan:
+						break WaitErrVB
+					case <-time.After(50 * time.Millisecond):
+					}
+				}
+				waitMutex.Lock()
+				isWaitingForKey = false
+				waitMutex.Unlock()
 
-		var useDTR, useRTS bool
-		if openErr == nil {
-			_ = ActiveEchoPort.ResetInputBuffer()
-			_ = ActiveEchoPort.ResetOutputBuffer()
-			if config.User.KeyParasiticPower {
-				useDTR = true
-				useRTS = true
+				if OnStatusUpdate != nil {
+					OnStatusUpdate("STOP")
+				}
+				if OnEchoRuntimeFailure != nil {
+					OnEchoRuntimeFailure("port-failure")
+				}
+				return
 			}
-			_ = ActiveEchoPort.SetDTR(useDTR)
-			_ = ActiveEchoPort.SetRTS(useRTS)
-			time.Sleep(500 * time.Millisecond)
 		} else {
-			if OnStatusUpdate != nil {
-				OnStatusUpdate(fmt.Sprintf(" [red]Keyer Port Error: %v", openErr))
+			if ActiveEchoPort != nil {
+				ActiveEchoPort.Close()
+			}
+
+			mode := &serial.Mode{
+				BaudRate: config.User.KeyerPortSpeed,
+				Parity:   serial.NoParity,
+				StopBits: serial.OneStopBit,
+				DataBits: 8,
+			}
+
+			var openErr error
+			ActiveEchoPort, openErr = serial.Open(config.User.KeyerPort, mode)
+
+			if openErr != nil {
+				config.User.Echo = false
+				config.SaveConfig()
+
+				if OnStatusUpdate != nil {
+					OnStatusUpdate(fmt.Sprintf(" [red]Port Error (%s) - Echo disabled. [yellow] Insert a cable, renable Echo in Ctrl-O screen. Press ENTER.", config.User.KeyerPort))
+				}
+
+				waitMutex.Lock()
+				isWaitingForKey = true
+				waitMutex.Unlock()
+				select {
+				case <-waitActionChan:
+				default:
+				}
+
+			WaitErr2:
+				for !IsStopping {
+					select {
+					case <-waitActionChan:
+						break WaitErr2
+					case <-time.After(50 * time.Millisecond):
+					}
+				}
+				waitMutex.Lock()
+				isWaitingForKey = false
+				waitMutex.Unlock()
+
+				if OnStatusUpdate != nil {
+					OnStatusUpdate("STOP")
+				}
+				if OnEchoRuntimeFailure != nil {
+					OnEchoRuntimeFailure("port-failure")
+				}
+				return
+			}
+
+			var useDTR, useRTS bool
+			if openErr == nil {
+				_ = ActiveEchoPort.ResetInputBuffer()
+				_ = ActiveEchoPort.ResetOutputBuffer()
+				if config.User.KeyParasiticPower {
+					useDTR = true
+					useRTS = true
+				}
+				_ = ActiveEchoPort.SetDTR(useDTR)
+				_ = ActiveEchoPort.SetRTS(useRTS)
+				time.Sleep(500 * time.Millisecond)
+			} else {
+				if OnStatusUpdate != nil {
+					OnStatusUpdate(fmt.Sprintf(" [red]Keyer Port Error: %v", openErr))
+				}
 			}
 		}
 	}
@@ -328,15 +368,26 @@ func RunIWR(text string, iwrMan *IWRManager) {
 			// ---------------------------------------------------------
 			// THE BYPASS
 			// If we aborted or requested a rest during audio playback,
-			// we skip the serial port entirely and fake the result!
+			// we skip the key input entirely and fake the result!
 			// ---------------------------------------------------------
 			if AutoNextAction == 0 {
-				if ActiveEchoPort != nil {
+				var keyIn KeyInput
+				var keyInErr error
+
+				if config.User.KeyerPort == "VBand" {
+					keyIn, keyInErr = NewVBandKeyInput(config.User.KeyDevice)
+				} else if ActiveEchoPort != nil {
+					keyIn = NewSerialKeyInput(ActiveEchoPort, pin1, power, pin2, idleInputState, config.User.KeyDevice)
+				} else {
+					keyInErr = fmt.Errorf("serial port not available")
+				}
+
+				if keyIn != nil && keyInErr == nil {
 					if config.User.KeyDevice == "Paddle" || config.User.KeyDevice == "IambicA" || config.User.KeyDevice == "Ultimatic" || config.User.KeyDevice == "IambicB" {
 						kRes, kErr := RunKeyer(
-							config.User.KeyDevice, pin1, power, pin2, lastGroup,
-							messageDuration, effectiveResponseMS, baseProfile, ActiveEchoPort,
-							idleInputState, config.User.DitDahThreshold,
+							config.User.KeyDevice, keyIn, lastGroup,
+							messageDuration, effectiveResponseMS, baseProfile,
+							config.User.DitDahThreshold,
 						)
 						err = kErr
 						res = EchoResult{
@@ -358,12 +409,12 @@ func RunIWR(text string, iwrMan *IWRManager) {
 						}
 					} else {
 						res, err = RunEcho(
-							pin1, power, pin2, lastGroup, messageDuration, effectiveResponseMS,
-							baseProfile, ActiveEchoPort, idleInputState, config.User.KeyDevice,
+							keyIn, lastGroup, messageDuration, effectiveResponseMS,
+							baseProfile, config.User.KeyDevice,
 						)
 					}
 				} else {
-					err = fmt.Errorf("serial port not available")
+					err = keyInErr
 					res = EchoResult{Success: false, Error: "no keyer"}
 				}
 			} else if AutoNextAction == 'R' {
@@ -384,12 +435,6 @@ func RunIWR(text string, iwrMan *IWRManager) {
 
 				expectedStr := strings.Join(strings.Fields(strings.Join(lastGroup, " ")), " ")
 				actualStr := strings.Join(strings.Fields(strings.Join(res.Chars, "")), " ")
-				/* WDL
-				expectedRaw := strings.ToUpper(strings.Join(lastGroup, " "))
-				actualRaw := strings.ToUpper(strings.Join(res.Chars, ""))
-				expectedStr := strings.Join(strings.Fields(expectedRaw), " ")
-				actualStr := strings.Join(strings.Fields(actualRaw), " ")
-				*/
 				actualCharCount := len(strings.ReplaceAll(actualStr, " ", ""))
 				actualWordCount := len(strings.Fields(actualStr))
 

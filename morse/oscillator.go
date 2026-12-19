@@ -24,8 +24,8 @@ func RunManualOscillator(updateUI func(statusMsg, mainMsg string), enableTx bool
 
 	if config.User.KeyerPort == "" || config.User.KeyerPort == "None" {
 		updateUI(
-			" [red]No COM port selected.",
-			"\n\n *** PRACTICE OSCILLATOR MODE ***\n\n ERROR: No COM port configured.\n\n Press ESC to exit this screen, THEN press Ctrl-K for KeyDevice to select a port.",
+			" [red]No key device port selected.",
+			"\n\n *** PRACTICE OSCILLATOR MODE ***\n\n ERROR: No key device port configured.\n\n Press ESC to exit this screen, THEN press Ctrl-K for KeyDevice to select a COM port or VBand.",
 		)
 		return
 	}
@@ -42,12 +42,39 @@ func RunManualOscillator(updateUI func(statusMsg, mainMsg string), enableTx bool
 
 	player.SetVolume(0.0)
 
+	// Parse which pin(s) the Transmitter Interface is allowed to toggle
+	txIfc := strings.ToUpper(strings.TrimSpace(config.User.TransmitterInterface))
+	txUseDTR := strings.HasPrefix(txIfc, "DTR") || txIfc == "BOTH"
+	txUseRTS := strings.HasPrefix(txIfc, "RTS") || txIfc == "BOTH"
+	if !txUseDTR && !txUseRTS {
+		txUseDTR = true
+	}
+
 	// --- STRICT LOCAL STATE FOR RAPID F4 RESTARTS ---
 	var mu sync.Mutex
 	var localPort serial.Port
+	var localInput KeyInput
 	var txPort serial.Port
 
-	// Clean teardown of both ports and audio
+	setTxKey := func(down bool) {
+		if txPort == nil {
+			return
+		}
+		if txUseDTR {
+			_ = txPort.SetDTR(down)
+		}
+		if txUseRTS {
+			_ = txPort.SetRTS(down)
+		}
+		txLightMu.Lock()
+		txActive = down
+		if down {
+			txLastHit = time.Now()
+		}
+		txLightMu.Unlock()
+	}
+
+	// Clean teardown of ports, input, and audio
 	defer func() {
 		if player != nil {
 			player.SetVolume(0.0)
@@ -55,20 +82,21 @@ func RunManualOscillator(updateUI func(statusMsg, mainMsg string), enableTx bool
 			player.Pause()
 		}
 
-		mu.Lock()
-		if localPort != nil {
-			localPort.Close()
-		}
-		mu.Unlock()
-
 		if txPort != nil {
-			txPort.SetDTR(false)
-			txPort.SetRTS(false)
-			txLightMu.Lock()
-			txActive = false
-			txLightMu.Unlock()
+			setTxKey(false)
+		}
+
+		mu.Lock()
+		isShared := (txPort != nil && txPort == localPort)
+		if txPort != nil && !isShared {
 			txPort.Close()
 		}
+		if localPort != nil {
+			localPort.Close()
+		} else if localInput != nil {
+			_ = localInput.Close()
+		}
+		mu.Unlock()
 	}()
 
 	mode := &serial.Mode{
@@ -92,33 +120,7 @@ func RunManualOscillator(updateUI func(statusMsg, mainMsg string), enableTx bool
 		monitorPin2 = strings.Split(pinParts[2], ":")[0]
 	}
 
-	ditPin := monitorPin1
-	dahPin := monitorPin2
-
-	if config.User.KeyerReversed && config.User.KeyDevice != "Cootie" {
-		ditPin = monitorPin2
-		dahPin = monitorPin1
-	}
-
-	getMonitorState := func(ms *serial.ModemStatusBits, pin string) bool {
-		switch pin {
-		case "CD", "DCD":
-			return ms.DCD
-		case "DSR":
-			return ms.DSR
-		case "RI":
-			return ms.RI
-		case "CTS":
-			fallthrough
-		default:
-			return ms.CTS
-		}
-	}
-
 	idleInputState := config.User.KeyLineIdlePolarity
-	isKeyDown := func(currentState bool) bool {
-		return currentState != idleInputState
-	}
 
 	// --- GLOBAL STATE FOR THE GOROUTINE ---
 	var memDit, memDah, lastWasDit, ultimaticLastDit bool
@@ -141,19 +143,16 @@ func RunManualOscillator(updateUI func(statusMsg, mainMsg string), enableTx bool
 			default:
 				// STRICT LOCK: Prevents Torn Interface Panic during F4 toggles
 				mu.Lock()
-				port := localPort
+				in := localInput
 				mu.Unlock()
 
-				if port == nil {
+				if in == nil {
 					time.Sleep(10 * time.Millisecond)
 					continue
 				}
 
-				ms, err := port.GetModemStatusBits()
+				currDit, currDah, err := in.ReadState()
 				if err == nil {
-					currDit := isKeyDown(getMonitorState(ms, ditPin))
-					currDah := isKeyDown(getMonitorState(ms, dahPin))
-
 					mu.Lock()
 					realtimeDit = currDit
 					realtimeDah = currDah
@@ -199,61 +198,65 @@ func RunManualOscillator(updateUI func(statusMsg, mainMsg string), enableTx bool
 	}()
 
 	for !IsStopping {
-		var openErr error
-
-		// 1. Open Input Port
-		for !IsStopping {
-			mu.Lock()
-			if localPort != nil {
-				localPort.Close()
-				localPort = nil
-			}
-			mu.Unlock()
-
-			newPort, err := serial.Open(config.User.KeyerPort, mode)
-			openErr = err
-
-			if openErr != nil {
+		// 1. Open Input (VBand or Serial Port)
+		if config.User.KeyerPort == "VBand" {
+			vbIn, err := NewVBandKeyInput(config.User.KeyDevice)
+			if err != nil {
 				updateUI(
-					" [yellow]Waiting for key device...",
-					fmt.Sprintf("\n\n *** MANUAL OSCILLATOR MODE ***\n\n Waiting for port: %s\n\n Insert your key device and send, or press ESC to exit.", config.User.KeyerPort),
+					" [red]VBand Error",
+					fmt.Sprintf("\n\n *** PRACTICE OSCILLATOR MODE ***\n\n ERROR: %v\n\n Press ESC to exit.", err),
 				)
-				time.Sleep(1 * time.Second)
-				continue
+				return
 			}
-
-			useDTR := (powerPin == "DTR")
-			useRTS := (powerPin == "RTS")
-			if config.User.KeyParasiticPower {
-				useDTR = true
-				useRTS = true
-			}
-			_ = newPort.SetDTR(useDTR)
-			_ = newPort.SetRTS(useRTS)
-
-			// Safely assign back to local port
 			mu.Lock()
-			localPort = newPort
-			ActiveEchoPort = newPort // Kept to satisfy global dependencies, but safely overwritten
+			localPort = nil
+			localInput = vbIn
 			mu.Unlock()
+		} else {
+			for !IsStopping {
+				mu.Lock()
+				if localPort != nil {
+					localPort.Close()
+					localPort = nil
+				}
+				localInput = nil
+				mu.Unlock()
 
-			time.Sleep(500 * time.Millisecond)
-			break
+				newPort, openErr := serial.Open(config.User.KeyerPort, mode)
+				if openErr != nil {
+					updateUI(
+						" [yellow]Waiting for key device...",
+						fmt.Sprintf("\n\n *** MANUAL OSCILLATOR MODE ***\n\n Waiting for port: %s\n\n Insert your key device and send, or press ESC to exit.", config.User.KeyerPort),
+					)
+					time.Sleep(1 * time.Second)
+					continue
+				}
+
+				serialIn := NewSerialKeyInput(newPort, monitorPin1, powerPin, monitorPin2, idleInputState, config.User.KeyDevice)
+
+				// Safely assign back to local port & input
+				mu.Lock()
+				localPort = newPort
+				localInput = serialIn
+				ActiveEchoPort = newPort // Kept to satisfy global dependencies, but safely overwritten
+				mu.Unlock()
+
+				time.Sleep(500 * time.Millisecond)
+				break
+			}
 		}
 
 		// 2. Open Transmitter Port (if enabled)
 		if enableTx && config.User.TransmitterPort != "" && config.User.TransmitterPort != "None" {
-			// THE FIX: If they are using the exact same COM port for both input and output,
-			// just share the already-open localPort handle!
-			if strings.EqualFold(config.User.TransmitterPort, config.User.KeyerPort) {
+			if localPort != nil && strings.EqualFold(config.User.TransmitterPort, config.User.KeyerPort) {
 				txPort = localPort
 			} else {
 				txPort, _ = serial.Open(config.User.TransmitterPort, mode)
 			}
 
+			// Only lower the configured TX pin(s) so we never kill the Key Device power pin on a shared port
 			if txPort != nil {
-				txPort.SetDTR(false)
-				txPort.SetRTS(false)
+				setTxKey(false)
 			}
 		}
 
@@ -272,13 +275,11 @@ func RunManualOscillator(updateUI func(statusMsg, mainMsg string), enableTx bool
 		} else {
 			updateUI(
 				"",
-				fmt.Sprintf("\n\n *** PRACTICE OSCILLATOR MODE ***\n\n Connected to input %s.\n\n Freely key now, or press ESC to exit.", config.User.KeyerPort),
+				fmt.Sprintf("\n\n *** PRACTICE OSCILLATOR MODE ***\n\n Connected to input %s.\n\n Freely key now...\n\nor press ESC to exit.", config.User.KeyerPort),
 			)
 		}
 
 		// --- TX HANG-LIGHT GOROUTINE ---
-		// (The shadowed 'var txActive bool' that was here has been deleted!)
-
 		if enableTx && txPort != nil {
 			// Force the initial "STANDBY" state to paint immediately
 			updateUI(" [white]STANDBY[-] LIVE ON AIR", "")
@@ -287,16 +288,15 @@ func RunManualOscillator(updateUI func(statusMsg, mainMsg string), enableTx bool
 				isLit := false
 				for !IsStopping {
 					txLightMu.Lock()
-					active := txActive // Now safely reads the global variable!
+					active := txActive
 					last := txLastHit
 					txLightMu.Unlock()
 
-					// 150ms hang time keeps the light solid between fast dits/dahs
+					// 180ms hang time keeps the light solid between fast dits/dahs
 					shouldBeLit := active || time.Since(last) < 180*time.Millisecond
 
 					if shouldBeLit && !isLit {
 						isLit = true
-						// Pass an empty string so it doesn't accidentally overwrite the main screen
 						updateUI(" [red:white:b] \u2588 TX \u2588 [-:-:-] LIVE ON AIR", "")
 					} else if !shouldBeLit && isLit {
 						isLit = false
@@ -315,14 +315,7 @@ func RunManualOscillator(updateUI func(statusMsg, mainMsg string), enableTx bool
 			currentElementDur = duration
 			mu.Unlock()
 
-			if txPort != nil {
-				txPort.SetDTR(true)
-				txPort.SetRTS(true)
-				txLightMu.Lock()
-				txActive = true
-				txLastHit = time.Now()
-				txLightMu.Unlock()
-			}
+			setTxKey(true)
 			player.SetVolume(1.0)
 
 			time.Sleep(duration)
@@ -331,13 +324,7 @@ func RunManualOscillator(updateUI func(statusMsg, mainMsg string), enableTx bool
 			isPlaying = false
 			mu.Unlock()
 
-			if txPort != nil {
-				txPort.SetDTR(false)
-				txPort.SetRTS(false)
-				txLightMu.Lock()
-				txActive = false
-				txLightMu.Unlock()
-			}
+			setTxKey(false)
 			player.SetVolume(0.0)
 			time.Sleep(gap)
 		}
@@ -351,29 +338,23 @@ func RunManualOscillator(updateUI func(statusMsg, mainMsg string), enableTx bool
 			uLastDit := ultimaticLastDit
 			memDit, memDah = false, false
 
-			port := localPort // Strictly locked local read
+			in := localInput // Strictly locked local read
 			mu.Unlock()
 
 			// Disconnect safety check
-			if port == nil {
+			if in == nil {
 				time.Sleep(10 * time.Millisecond)
 				continue
 			}
 
-			_, err := port.GetModemStatusBits()
+			_, _, err := in.ReadState()
 			if err != nil {
-				if txPort != nil {
-					txPort.SetDTR(false)
-					txPort.SetRTS(false)
-					txLightMu.Lock()
-					txActive = false
-					txLightMu.Unlock()
-				}
+				setTxKey(false)
 				player.SetVolume(0.0)
 				wasDown = false
 				updateUI(
 					" [red]Device disconnected...",
-					"\n\n *** %s ***\n\n Connection lost.\n\n Reinsert your key device, or press ESC to exit.",
+					"\n\n *** MANUAL OSCILLATOR MODE ***\n\n Connection lost.\n\n Reinsert your key device, or press ESC to exit.",
 				)
 				time.Sleep(500 * time.Millisecond)
 				break
@@ -391,24 +372,11 @@ func RunManualOscillator(updateUI func(statusMsg, mainMsg string), enableTx bool
 				}
 
 				if keyDown && !wasDown {
-					if txPort != nil {
-						txPort.SetDTR(true)
-						txPort.SetRTS(true)
-						txLightMu.Lock()
-						txActive = true
-						txLastHit = time.Now()
-						txLightMu.Unlock()
-					}
+					setTxKey(true)
 					player.SetVolume(1.0)
 					wasDown = true
 				} else if !keyDown && wasDown {
-					if txPort != nil {
-						txPort.SetDTR(false)
-						txPort.SetRTS(false)
-						txLightMu.Lock()
-						txActive = false
-						txLightMu.Unlock()
-					}
+					setTxKey(false)
 					player.SetVolume(0.0)
 					wasDown = false
 				}

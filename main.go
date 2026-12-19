@@ -411,45 +411,32 @@ func main() {
 	}
 
 	showTransmitSafetyLock := func() {
-		warningText := " WARNING: LIVE TRANSMITTER CONTROL \n\n" +
-			"By enabling this mode, you are connectting your key to a transmitting radio.\n" +
-			"\nYou are actng as the Transmitter Control Operator and\n" +
-			"assume legal responsibility for station operation, \n" +
+		warningText := " LIVE TRANSMITTER CONTROL \n\n" +
+			"You are acting as the Control Operator and assume\n" +
+			"legal responsibility for station operation,\n" +
 			"and licensing compliance.\n\n" +
-			"DO NOT LEAVE YOUR KEY DEVICE UNATTENDED.\n\n" +
+			"DO NOT LEAVE YOUR KEY UNATTENDED.\n\n" +
 			"ESC disables the connection and exits.\n\n"
 
 		inputForm := tview.NewForm()
 		inputForm.SetBorder(true).
-			SetTitle(" On-Air Confirmaton ").
+			SetTitle(" On-Air Ready ").
 			SetTitleColor(tcell.ColorRed).
 			SetBorderColor(tcell.ColorRed)
 
-		inputForm.AddTextView("Warning", warningText, 65, 11, true, false)
-
-		inputField := tview.NewInputField().
-			SetLabel("Type yes to enable: ").
-			SetFieldWidth(10).
-			SetAcceptanceFunc(func(textToCheck string, lastChar rune) bool {
-				return len(textToCheck) <= 3
-			})
-
-		inputForm.AddFormItem(inputField)
+		inputForm.AddTextView("Warning", warningText, 65, 9, true, false)
 
 		onSave := func() {
-			if inputField.GetText() == "yes" {
-				pages.RemovePage("TxWarning")
+			pages.RemovePage("TxWarning")
+			app.SetFocus(inputArea)
 
-				inputArea.SetText(fmt.Sprintf("\n\n *** LIVE TRANSMITTER MODE ***\n\n WARNING: port (%s) is ON THE AIR!.\n\n DO NOT LEAVE KEY UNATTENDED. Press ESC to exit.", config.User.TransmitterPort), false)
-				statusLine.SetText(" [red]LIVE TRANSMIT MODE ACTIVE")
+			inputArea.SetText(fmt.Sprintf("\n\n *** LIVE TRANSMITTER MODE ***\n\n WARNING: Port (%s) is ON-THE-AIR!\n\n DO NOT LEAVE KEY UNATTENDED.\n\n Press ESC to exit.", config.User.TransmitterPort), false)
+			statusLine.SetText(" [red]LIVE TRANSMIT MODE ACTIVE")
 
-				launchOscillator(true)
-			} else {
-				pages.RemovePage("TxWarning")
-			}
+			launchOscillator(true)
 		}
 
-		inputForm.AddButton("Save", onSave)
+		inputForm.AddButton("Send-On-Air", onSave)
 
 		inputForm.AddButton("Cancel", func() {
 			pages.RemovePage("TxWarning")
@@ -460,7 +447,7 @@ func main() {
 			AddItem(nil, 0, 1, false).
 			AddItem(tview.NewFlex().SetDirection(tview.FlexRow).
 				AddItem(nil, 0, 1, false).
-				AddItem(inputForm, 22, 1, true).
+				AddItem(inputForm, 20, 1, true).
 				AddItem(nil, 0, 1, false), 70, 1, true).
 			AddItem(nil, 0, 1, false)
 
@@ -469,12 +456,7 @@ func main() {
 				onSave()
 				return nil
 			}
-			if event.Key() == tcell.KeyCtrlC {
-				pages.RemovePage("TxWarning")
-				app.SetFocus(inputArea)
-				return nil
-			}
-			if event.Key() == tcell.KeyEscape {
+			if event.Key() == tcell.KeyCtrlC || event.Key() == tcell.KeyEscape {
 				pages.RemovePage("TxWarning")
 				app.SetFocus(inputArea)
 				return nil
