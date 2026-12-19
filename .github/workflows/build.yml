@@ -35,17 +35,17 @@ jobs:
         if [[ "$RUNNER_OS" == "Windows" ]]; then
           export GOOS=windows
           export GOARCH=amd64
-          go build -ldflags="-w -s" -o build/yama.exe ./...
+          go build -ldflags="-w -s" -o build/yama.exe .
         elif [[ "$RUNNER_OS" == "macOS" ]]; then
           export GOOS=darwin
           export GOARCH=amd64
-          go build -ldflags="-w -s" -o build/yama-darwin-amd64 ./...
+          go build -ldflags="-w -s" -o build/yama-darwin-amd64 .
           export GOARCH=arm64
-          go build -ldflags="-w -s" -o build/yama-darwin-arm64 ./...
+          go build -ldflags="-w -s" -o build/yama-darwin-arm64 .
         else
           export GOOS=linux
           export GOARCH=amd64
-          go build -ldflags="-w -s" -o build/yama-linux ./...
+          go build -ldflags="-w -s" -o build/yama-linux .
         fi
 
     - name: Upload artifacts
