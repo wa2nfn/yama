@@ -18,11 +18,8 @@
         h3 { margin-top: 1.2em; }
         h4 { margin-top: 0.9em; margin-bottom: 0.3em; }
         code {
-            background-color: #f6f8fa;
-            padding: 0.2em 0.4em;
-            border-radius: 3px;
             font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
-            font-size: 85%;
+            font-size: 90%;
         }
         .blueline {
             color: #0056b3;
@@ -176,9 +173,12 @@
 
     <p>Whether you are looking for routine practice, seeking head-copy tools, wanting to test your copying limits against simulated audio impairments, or working on your CW sending skills, YAMA is built to help you.</p>
 
-    <p>YAMA features standard input processing—such as discarding non-Morseable characters, space compression, and case-agnostic input—as well as non-traditional features: selectable ProSign support, selected character filtering, expansion of contractions (e.g., <em>won't</em> to <em>will not</em>), European & Esperanto support, graduating speed, dynamic wave shaping for QRQ, and more. Changes to speed, tone, and audio impairments can be made during play. Many operational modes and options can be used in combination.</p>
+    <p><em>This app is <strong>not</strong> related to a mobile phone app with a similar name.</em></p>
 
-    <p><em>In this document, a <strong>word</strong> is a whitespace-separated string of characters in the input text. Therefore, it can be one or more of the characters supported by the app, e.g., <code>radio</code>, <code>a</code>, <code>RST</code>, <code>599</code>, <code><BT></code>, <code>QTH?</code>, etc.</em></p>
+    <p>YAMA features standard input processing—such as discarding non-Morseable characters, space compression, and case-agnostic input—as well as non-traditional features: selectable ProSign support, selected character filtering, expansion of contractions (e.g., <em>won't</em> to <em>will not</em>), European & Esperanto support, graduating speed, dynamic wave shaping for QRQ, and more. Changes to speed, tone, and audio impairments can be made during play. Many operational modes and options can be used in combination.</p>
+    <p>For sending practice, YAMA includes graded Echo mode, a standalone practice oscillator, and live transmitter keying—supporting straight keys, bugs, cooties, and paddles (Iambic A/B and Ultimatic) via a standard USB-to-Serial (COM port) adapter or a Ham Radio Solutions VBand USB adapter.</p>
+
+    <p><em>In this document, a <strong>word</strong> is a whitespace-separated string of characters in the input text. Therefore, it can be one or more of the characters supported by the app, e.g., <code>radio</code>, <code>a</code>, <code>RST</code>, <code>599</code>, <code>&lt;BT&gt;</code>, <code>QTH?</code>, etc.</em></p>
 
     <nav class="toc" aria-label="Quick Jump">
         <div class="toc-title">Quick Jump</div>
@@ -195,7 +195,7 @@
             <li><a href="#timing-screen">↳ Timing & IWR (Ctrl-T)</a></li>
             <li><a href="#wave-screen">↳ Wave Export (Ctrl-W)</a></li>
             <li><a href="#supported-chars">Supported Characters & ProSigns</a></li>
-            <li><a href="#tx-disclaimer">Transmitter Disclaimer (F5)</a></li>
+            <li><a href="#tx-disclaimer">Transmitter Interface (F5)</a></li>
             <li><a href="#iwr-details">IWR — Instant Word Recognition</a></li>
             <li><a href="#troubleshooting">Troubleshooting</a></li>
             <li><a href="#appendices">Reference & Appendices</a></li>
@@ -203,11 +203,18 @@
     </nav>
 
     <h3>Installation</h3>
-    <p>YAMA is distributed as a single-file binary. There are no external runtime dependencies to install, or settings to change. It is supported on:</p>
+    <p>YAMA is distributed as a single-file binary. There are no external runtime dependencies to install. It is supported on:</p>
     <ul>
         <li><strong>Windows 11</strong> (Command Prompt, PowerShell, Git Bash)</li>
         <li><strong>Linux</strong> (Tested on Debian/Fedora environments)</li>
         <li><strong>macOS</strong> (Intel and Apple Silicon M1–M4)</li>
+    </ul>
+
+	<h4>Optional One-Time Setup for VBand USB Adapters (Linux & macOS)</h4>
+    <p>Windows requires no extra setup. Only complete the one-time permission step below if you plan to use a Ham Radio Solutions VBand adapter on Linux or macOS—all other YAMA features work without it.</p>
+    <ul>
+        <li><strong>Linux:</strong> Open a terminal, run <code>sudo usermod -aG input $USER</code>, then <strong>log out and log back in</strong> (or reboot) for the permission to take effect.</li>
+        <li><strong>macOS:</strong> Open <strong>System Settings → Privacy & Security → Input Monitoring</strong>, toggle on your terminal app (e.g., <strong>Terminal</strong>), and restart the terminal window.</li>
     </ul>
 
     <h2 id="landscape">YAMA's Landscape and Navigation</h2>
@@ -229,7 +236,7 @@
     <ul>
         <li>Use the mouse to select a button action.</li>
         <li><strong>Ctrl-S</strong> is equivalent to the <strong>SAVE</strong> button.</li>
-	<li><strong>ESC</strong> is equivalent to the <strong>CANCEL/CLOSE</strong> button. It acts immediately <strong>WITHOUT</strong> saving any edits made.</li>
+        <li><strong>ESC</strong> is equivalent to the <strong>CANCEL/CLOSE</strong> button. It acts immediately <strong>WITHOUT</strong> saving any edits made.</li>
         <li><strong>TAB</strong> navigates sequentially through fields and buttons. Press <strong>ENTER</strong> to select the active button.</li>
         <li><strong>BACKTAB (Shift-Tab)</strong> navigates sequentially through fields and buttons in reverse.</li>
     </ul>
@@ -239,14 +246,13 @@
     <ul>
         <li><strong>Dropdowns:</strong> Highlight when tabbed to. Use cursor keys to scroll through the available choices and press <strong>ENTER</strong> to select; alternatively, use the mouse.</li>
         <li><strong>Checkboxes:</strong> Use <strong>ENTER</strong> or the <strong>Spacebar</strong> to toggle the state.</li>
-        <li><strong>Input Fields:</strong> Type and press <strong>ENTER</strong>. Invalid characters are ignored. Fields where a ProSign makes sense should be typed as <code><XX></code> (no spaces, case-insensitive), where <code>XX</code> is one of the supported values. See <a href="#prosign">Supported ProSigns</a>.</li>
+        <li><strong>Input Fields:</strong> Type and press <strong>ENTER</strong>. Invalid characters are ignored. Fields where a ProSign makes sense should be typed as <code>&lt;XX&gt;</code> (no spaces, case-insensitive), where <code>XX</code> is one of the supported values. See <a href="#prosign">Supported ProSigns</a>.</li>
     </ul>
 
-    <p><strong><span class="blueline">BlueLine</span></strong></p>
+    <p><strong>BlueLine</strong></p>
     <p>The <span class="blueline">BlueLine</span> is the bottom line of the screen. Like the menu bar, it updates dynamically based on the app's current state, showing key Timing options, hot-key states, word count, and estimated play time. See <a href="#blueline">BlueLine Details</a>.</p>
 
-
-<h2 id="overview">High-Level Overview</h2>
+    <h2 id="overview">High-Level Overview</h2>
 
     <p>Your introduction to YAMA will be much smoother if you review the environment briefly before diving into the specific sections below. As the main Text Input/Output screen prompt indicates, the app is ready to generate CW using default options. Type <code>Hello World</code> and press <strong>Ctrl-P</strong> to Play. You will hear 20 WPM CW as long as your PC volume is on and you haven't changed other settings.</p>
 
@@ -306,6 +312,8 @@
     </div>
     <div class="screen-details">
         <p>Echo is designed to build and improve your sending skills by having you echo back perfectly timed Morse code generated by YAMA. To align with head-copy word buffering, Echo works on groups of one or more words rather than individual characters (unless your input itself is individual characters, e.g., <code>K M U R E S</code>).</p>
+
+	<p><em>TIP: The presence of <strong>Tolerance<strong> on the  <span class="blueline">BlueLine</span> tells you that Echo Modeis enabled.</em></p>
 
         <p>For your first trial of Echo, pick simple input with short words (a children's book works well) and set Echo Word Count to 2 or 3 so word spacing is practiced. Configure your Echo options here (<strong>Ctrl-E</strong>), enable Echo Mode on the Options screen (<strong>Ctrl-O</strong>), and press <strong>Ctrl-P</strong> to play.</p>
 
@@ -424,7 +432,7 @@
     <!-- F5 -->
     <div class="key-action">
         <strong>F5 | Live Keying</strong>
-        Opens a screen to key a configured and connected external transmitter using the key device set in Ctrl-K. A simulated TX led is on teh status line, in case you have volume done, YAMA really cannot tell that the transmitter has keyed. <em>WARNING: YAMA provides the software logic to key an external transmitter, but YOU are strictly responsible for the physical hardware interface. Do not connect a PC serial port directly to a radio key line without proper isolation. See the full <a href="#tx-disclaimer">Transmitter Interface Disclaimer</a>.</em>
+        Opens a confirmation page to key a configured and connected external transmitter using the key device set in Ctrl-K. <em>WARNING: YAMA provides the software logic to key an external transmitter, but YOU are strictly responsible for the physical hardware interface. Do not connect a PC serial port directly to a radio key line without proper isolation. See the full <a href="#tx-disclaimer">Transmitter Interface Disclaimer</a>.</em>
     </div>
 
     <!-- F12 -->
@@ -471,8 +479,9 @@
             <li><strong>Paddle / Iambic / Ultimatic:</strong> 3-wire; YAMA generates perfect dits and dahs automatically.</li>
         </ul>
 
-        <h3>Key Device Port</h3>
-        <p>The COM port where your physical key is connected. Ports typically appear only after a USB-to-Serial adapter is plugged into the PC. Clicking <strong>Refresh Ports</strong> re-queries the operating system for newly connected serial devices without requiring you to restart YAMA.</p>
+<h3>Key Device Port</h3>
+        <p>Select the COM port where your physical key is connected, or choose <strong>VBand</strong> to use a Ham Radio Solutions VBand USB adapter. Serial ports typically appear only after a USB-to-Serial adapter is plugged into the PC; clicking <strong>Refresh Ports</strong> re-queries the operating system for newly connected serial devices without requiring you to restart YAMA. When <strong>VBand</strong> is selected, the DB9 serial settings below (<strong>Key Adapter Interface</strong>, <strong>Key Line Polarity</strong>, and <strong>Parasitic Power</strong>) are ignored.</p>
+    <p><em>VBand: Must use a stereo (TRS) plug between the key device and the VBand adapter, even if the device is a 2 wire device. A TR plug will short the Ring to ground and confuse Windows (this is not a YAMA issue), YAMA will detect this and tell you to tap Ctrl if you have this wiring and you attempt to use F4 or F5.</em></p>
 
         <h3>Key Adapter Interface</h3>
         <p>Specifies which DB9 pins your key wires are connected to (e.g., CTS-DTR). See <a href="#echo-wiring">Hardware Wiring Specifications (DB9)</a> below.</p>
@@ -484,12 +493,13 @@
         <p>Sends positive voltage to serial pins if your adapter requires it for an internal optoisolator. Only enable this if required by your hardware.</p>
 
         <h3>Transmitter Port & Transmitter Interface</h3>
-        <p>The COM port used to key your live rig in <strong>F5 Mode</strong> (e.g., Icom IC-7300). You can share the same COM port configured for your KeyDevice to avoid needing a second cable; YAMA coordinates the options to prevent pin conflicts. Configure <strong>Transmitter Interface</strong> to assert the matching pin:</p>
+        <p>The COM port used to key your live rig in <strong>F5 Mode</strong> (e.g., Icom IC-7300). If your key uses a serial adapter, you can share the same COM port configured for your KeyDevice to avoid needing a second cable; YAMA coordinates the options to prevent pin conflicts. If <strong>VBand</strong> is selected as your Key Device Port, it operates over USB rather than a COM port—so there is never any pin contention with your Transmitter Port, and all three options below are freely available. Configure <strong>Transmitter Interface</strong> to assert the matching pin:</p>
         <ul>
             <li><code>DTR</code>: Asserts Pin 4</li>
             <li><code>RTS</code>: Asserts Pin 7</li>
             <li><code>Both</code>: Asserts DTR and RTS simultaneously <em>(use depending on your optoisolator/transistor interface; do not enable Both if your rig only needs one line)</em>.</li>
         </ul>
+
         <p>See technical literature on RFI and shack grounding—use short, isolated, properly shielded cables (or manufacturer-engineered USB/PC cables). Read the full <a href="#tx-disclaimer">Transmitter Interface Disclaimer</a> before connecting a rig.</p>
 
         <h3>Dit/Dah Reverse</h3>
@@ -616,7 +626,7 @@
         <p>Scrambles the character order within each word so output resembles code groups (e.g., <code>hello world</code> might become <code>olehl rwlod</code>). Mutually exclusive with Word Builder, Text Builder, Flashcard, and Syllablize Words.</p>
 
         <h3>ProSign Support</h3>
-        <p>Toggles support for bracketed ProSigns (e.g., <code><AR></code>), including in Start/End Messages and separator fields. Does <strong>not</strong> affect the simplified ProSign notations: <code>-</code>, <code>+</code>, or <code>=</code>.</p>
+        <p>Toggles support for bracketed ProSigns (e.g., <code>&lt;AR&gt;</code>), including in Start/End Messages and separator fields. Does <strong>not</strong> affect the simplified ProSign notations: <code>-</code>, <code>+</code>, or <code>=</code>.</p>
 
         <h3>Extended Punctuation</h3>
         <p>Toggles support for extended punctuation marks: <code>: ; " @ ' ( ) $ !</code></p>
@@ -644,7 +654,7 @@
         <h3>Use End Message</h3>
         <p>Enables an end message played after the main text.</p>
         <h4>Message Text</h4>
-        <p>Default: <code><AR></code>.</p>
+        <p>Default: <code>&lt;AR&gt;</code>.</p>
     </div>
 
     <!-- CTRL-P -->
@@ -742,8 +752,8 @@
     <p><em>Note:</em> An asterisk (<code>*</code>) is only used as a wildcard in the IWR data file; otherwise it is ignored. The <code><</code> and <code>></code> symbols are only used to enclose valid ProSigns; otherwise they are ignored.</p>
 
     <h3>ProSigns & Equivalents</h3>
-    <p><strong>Supported ProSigns:</strong> For example: <code><SK></code>, <code><SOS></code> (plus additional codes listed in <a href="#prosign">Supported ProSigns</a>).</p>
-    <p>If "ProSign Support" is disabled in Options, bracketed ProSigns will be ignored. However, the standard keyboard equivalents <strong>+</strong> (<code><AR></code>), <strong>=</strong> (<code><BT></code>), and <strong>-</strong> (<code><DU></code>) will still play unless they are also added to the Skip List.</p>
+    <p><strong>Supported ProSigns:</strong> For example: <code>&lt;SK&gt;</code>, <code>&lt;SOS&gt;</code> (plus additional codes listed in <a href="#prosign">Supported ProSigns</a>).</p>
+    <p>If "ProSign Support" is disabled in Options, bracketed ProSigns will be ignored. However, the standard keyboard equivalents <strong>+</strong> (<code>&lt;AR&gt;</code>), <strong>=</strong> (<code>&lt;BT&gt;</code>), and <strong>-</strong> (<code>&lt;DU&gt;</code>) will still play unless they are also added to the Skip List.</p>
 
     <h3>European & Esperanto Characters</h3>
     <p><strong>(Enable in Options)</strong></p>
@@ -759,10 +769,10 @@
 
     <hr>
 
-    <h2 id="tx-disclaimer">Transmitter Interface Disclaimer (F5 Live Keying)</h2>
+    <h2 id="tx-disclaimer">Transmitter Interface (F5 Live Keying)</h2>
 
     <div class="danger">
-        <p>YAMA provides the software logic and serial line switching required to key an external transmitter, but <strong>you are strictly responsible for the physical hardware interface and the decision to use it.</strong></p>
+        <p>YAMA provides the software logic and serial line switching required to key an external transmitter, <strong>you are responsible for the physical hardware interface and the decision to use it.</strong></p>
         <p><strong>The author of YAMA assumes zero liability for damaged computer hardware, damaged radios, or erratic transmitter behavior. You build and connect hardware interfaces entirely at your own risk. Compliance with all licensing and RF regulations is strictly the responsibility of the control operator.</strong></p>
     </div>
 
@@ -772,21 +782,16 @@
 
     <ul>
         <li><strong>Use Built-In USB Interfaces When Available:</strong> Many modern rigs already have built-in USB keying circuits and protection that can be configured to use YAMA's RTS and/or DTR leads. This is the safest and best approach. Use only the USB cable specified by your rig's manufacturer.</li>
-        <li><strong>Optoisolation Is Strongly Recommended Second Choice:</strong> Connecting a PC serial port directly to a radio key line without an optoisolator or isolation relay risks ground loops, RF interference (RFI) in your USB subsystem, or catastrophic voltage spikes to your computer.</li>
+        <li><strong>Optoisolation Is Strongly Recommended Second Choice:</strong> Connecting a PC serial port directly to a radio key line without an optoisolator or isolation relay risks ground loops, RF interference (RFI) in your USB subsystem, or catastrophic voltage spikes to your computer. </li>
         <li><strong>Know Your Radio:</strong> Modern solid-state radios typically use low-voltage, positive keying. Older tube amplifiers and transceivers often use high-voltage grid-block keying (frequently carrying high negative voltages) that will instantly destroy modern PC components if connected directly.</li>
         <li><strong>User Responsibility:</strong> Consult your specific radio and serial adapter manuals to verify safe voltage and current limits.</li>
     </ul>
-
-    <h3>Additional Information</h3>
-    <p>Examples of optoisolated keying circuits (similar to standard designs used by K1EL and others) can be found in the <em>ARRL Handbook</em> and qualified online sources, along with in-shack RF considerations (such as <em>ARRL Grounding and Bonding</em>). Many circuits use a standard optoisolator chip, a current-limiting resistor (e.g., 470Ω to 1kΩ) on the serial side, and reverse-bias diode protection. Optoisolator datasheets should provide information about necessary resistors or diodes to protect the input of their device. See <a href="#keydevice-screen">KeyDevice Screen (Ctrl-K)</a> for Transmitter Port options.</p>
-
-    <hr>
 
     <h2 id="iwr-details">IWR — Instant Word Recognition</h2>
 
     <p>IWR is a head-copy feature that matches words in your input text, overrides the active timing mode, and plays matched words at an increased speed using Standard timing. To customize your list, edit <code>yamaIWR.txt</code> from the Timing screen (<strong>Ctrl-T</strong>). Be sure to press <strong>Save</strong> on both the IWR Edit screen and the Timing screen if you also changed options.</p>
 
-    <p>List one word per line. A trailing asterisk (e.g., <code>qsl*</code>) matches the word even when followed by punctuation (<code>qsl?</code>, <code>qsl.</code>, <code>qsl,</code>, <code>qsl:</code>). IWR builds a dictionary of familiar sounds at higher speed—much like recognizing <code>CQ</code> or <code>5NN</code> instantly above your normal copy speed.</p>
+    <p>List one word per line. A trailing asterisk (e.g., <code>qsl*</code>) matches the word even when followed by the punctuation examples which follow (<code>qsl?</code>, <code>qsl.</code>, <code>qsl,</code>, <code>qsl:</code>). IWR builds a dictionary of familiar sounds at higher speed—much like recognizing <code>CQ</code> or <code>5NN</code> instantly above your normal copy speed.</p>
 
     <p>By default, YAMA stores <code>yamaIWR.txt</code> in your operating system's standard user configuration folder inside a <code>YAMA</code> subdirectory (for example, <code>%APPDATA%\YAMA\yamaIWR.txt</code> on Windows, <code>~/Library/Application Support/YAMA/</code> on macOS, or <code>~/.config/YAMA/</code> on Linux). You can override this by placing a <code>yamaIWR.txt</code> file in the same directory from which you launch YAMA—handy if you prefer editing it with your own text editor.</p>
 
@@ -839,19 +844,19 @@
     </ul>
 
     <h3 id="prosign">Supported ProSigns</h3>
-    <p>ProSigns may be used anywhere supported characters are accepted: input text, Start/End messages, and field separators. They are case-insensitive and are the only place <code><</code> and <code>></code> are not ignored. Keyboard shortcuts <code>+</code>, <code>=</code>, and <code>-</code> sound as <code><AR></code>, <code><BT></code>, and <code><DU></code> respectively. <code><BK></code> is accepted as a ProSign but is sent as two letters.</p>
+    <p>ProSigns may be used anywhere supported characters are accepted: input text, Start/End messages, and field separators. They are case-insensitive and are the only place <code><</code> and <code>></code> are not ignored. Keyboard shortcuts <code>+</code>, <code>=</code>, and <code>-</code> sound as <code>&lt;AR&gt;</code>, <code>&lt;BT&gt;</code>, and <code>&lt;DU&gt;</code> respectively. <code>&lt;BK&gt;</code> is accepted as a ProSign but is sent as two letters.</p>
     <table>
         <thead>
             <tr><th>ProSign</th><th>Morse</th><th>ProSign</th><th>Morse</th></tr>
         </thead>
         <tbody>
-            <tr><td><code><AR></code></td><td><code>.-.-.</code></td><td><code><SN></code></td><td><code>...-.</code></td></tr>
-            <tr><td><code><AS></code></td><td><code>.-...</code></td><td><code><BK></code></td><td><code>-... -.-</code></td></tr>
-            <tr><td><code><BT></code></td><td><code>-...-</code></td><td><code><HH></code></td><td><code>........</code></td></tr>
-            <tr><td><code><KA></code></td><td><code>-.-.-</code></td><td><code><DU></code></td><td><code>-....-</code></td></tr>
-            <tr><td><code><SK></code></td><td><code>...-.-</code></td><td><code><SOS></code></td><td><code>...---...</code></td></tr>
-            <tr><td><code><VA></code></td><td><code>...-.-</code></td><td><code><CH></code></td><td><code>----</code></td></tr>
-            <tr><td><code><VE></code></td><td><code>...-.</code></td><td></td><td></td></tr>
+            <tr><td><code>&lt;AR&gt;</code></td><td><code>.-.-.</code></td><td><code>&lt;SN&gt;</code></td><td><code>...-.</code></td></tr>
+            <tr><td><code>&lt;AS&gt;</code></td><td><code>.-...</code></td><td><code>&lt;BK&gt;</code></td><td><code>-... -.-</code></td></tr>
+            <tr><td><code>&lt;BT&gt;</code></td><td><code>-...-</code></td><td><code>&lt;HH&gt;</code></td><td><code>........</code></td></tr>
+            <tr><td><code>&gt;KA&lt;</code></td><td><code>-.-.-</code></td><td><code>&lt;DU&gt;</code></td><td><code>-....-</code></td></tr>
+            <tr><td><code>&lt;SK&gt;</code></td><td><code>...-.-</code></td><td><code>&lt;SOS&gt;</code></td><td><code>...---...</code></td></tr>
+            <tr><td><code>&lt;VA&gt;</code></td><td><code>...-.-</code></td><td><code>&gt;CH&lt;</code></td><td><code>----</code></td></tr>
+            <tr><td><code>&lt;VE&gt;</code></td><td><code>...-.</code></td><td></td><td></td></tr>
         </tbody>
     </table>
 

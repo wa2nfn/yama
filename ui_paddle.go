@@ -243,8 +243,9 @@ func showKeyDeviceOptions() {
 			}
 
 			updateBlueLine()
-			pages.RemovePage("keyEcho")
-			app.SetFocus(inputArea)
+                        statusLine.SetText(" [green]Ready.[-]")
+                        pages.RemovePage("keyEcho")
+                        app.SetFocus(inputArea)
 		}
 
 		if len(errors) > 0 {

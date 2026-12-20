@@ -200,18 +200,26 @@ func RunManualOscillator(updateUI func(statusMsg, mainMsg string), enableTx bool
 	for !IsStopping {
 		// 1. Open Input (VBand or Serial Port)
 		if config.User.KeyerPort == "VBand" {
-			vbIn, err := NewVBandKeyInput(config.User.KeyDevice)
-			if err != nil {
-				updateUI(
-					" [red]VBand Error",
-					fmt.Sprintf("\n\n *** PRACTICE OSCILLATOR MODE ***\n\n ERROR: %v\n\n Press ESC to exit.", err),
-				)
-				return
-			}
-			mu.Lock()
-			localPort = nil
-			localInput = vbIn
-			mu.Unlock()
+                        vbIn, err := NewVBandKeyInput(config.User.KeyDevice)
+                        if err != nil {
+                                updateUI(
+                                        " [red]VBand Error",
+                                        fmt.Sprintf("\n\n *** PRACTICE OSCILLATOR MODE ***\n\n ERROR: %v\n\n Press ESC to exit.", err),
+                                )
+                                return
+                        }
+                        if dit, dah, rErr := vbIn.ReadState(); rErr == nil && (dit || dah) {
+                                _ = vbIn.Close()
+                                updateUI(
+                                        " [red]VBand Key Stuck Down[-]",
+                                        "\n\n *** PRACTICE OSCILLATOR MODE ***\n\n ERROR: VBand input is stuck keyed down on startup.\n\n If using a straight key, use a TRS (stereo) plug — NOT a mono TS plug\n (a TS plug shorts Right Ctrl to ground and blocks ESC in Windows).\n\n Unplug the key, tap Left/Right Ctrl if needed, then press ESC to exit.",
+                                )
+                                return
+                        }
+                        mu.Lock()
+                        localPort = nil
+                        localInput = vbIn
+                        mu.Unlock()
 		} else {
 			for !IsStopping {
 				mu.Lock()
