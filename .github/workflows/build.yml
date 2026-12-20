@@ -13,7 +13,7 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, macos-latest, windows-latest]
-        go-version-file: 'go.mod'
+      
 
     runs-on: ${{ matrix.os }}
 
@@ -23,6 +23,8 @@ jobs:
 
     - name: Set up Go
       uses: actions/setup-go@v5
+      with:
+        go-version-file: 'go.mod'
 
     - name: Build YAMA
       shell: bash
