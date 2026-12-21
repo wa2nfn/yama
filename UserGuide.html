@@ -821,7 +821,7 @@
 
     <h3 id="pagup">Dynamic Speed Keys Don't Function</h3>
     <ul>
-        <li><strong>NumLock Is On:</strong> On laptops where <code>PgUp</code>/<code>PgDn</code>/<code>Home</code>/<code>End</code> share the numeric keypad, make sure <strong>NumLock is OFF</strong>—otherwise those keys send digits instead of adjusting speed.</li>
+        <li><strong>NumLock Is On:</strong> On laptops where <code>PgUp</code>/<code>PgDn</code>/<code>Home</code>/<code>End</code> share the numeric keypad, make sure <strong>NumLock is OFF</strong>—otherwise those keys send digits instead of adjusting speed; Yama will print NUMLOCK on the BlueLine to warn you.</li>
         <li><strong>Home / End Ignored:</strong> <code>Home</code>/<code>End</code> adjust IWR speed; they are silently ignored in Echo Mode (where IWR does not apply) and whenever IWR is not enabled. If you see the BlueLine speed changing, it will take effect on the next IWR word match.</li>
     </ul>
 
@@ -839,7 +839,7 @@
         <li><strong>Ctrl-M:</strong> Toggles audio Mute (state shown on the <span class="blueline">BlueLine</span>).</li>
         <li><strong>Ctrl-A:</strong> Toggles Auto-Retry in Echo Mode so errors automatically replay the group without pressing Backspace (state shown on the <span class="blueline">BlueLine</span>).</li>
         <li><strong>Spacebar:</strong> Toggles text visibility (asterisks) on the Text Input/Output screen.</li>
-        <li><strong>PgUp / PgDn:</strong> Increments/decrements the active Character Speed set on the Timing screen. <em>Tip: On laptops where PgUp/PgDn/Home/End share the numeric keypad, make sure NumLock is OFF—otherwise those keys send digits instead of adjusting speed.</em></li>
+        <li><strong>PgUp / PgDn:</strong> Increments/decrements the active Character Speed set on the Timing screen. <em>Tip: On laptops where PgUp/PgDn/Home/End share the numeric keypad, make sure NumLock is OFF—otherwise those keys send digits instead of adjusting speed; Yama will warn you with NUMLOCK on the BlueLine if its on. These four keys function when the state is playing, so you can hear the change. All four are ignored in WordBuilder mode.</em></li>
         <li><strong>Home / End:</strong> Increments/decrements the active IWR Speed set on the Timing screen. Not available in Echo Mode.</li>
     </ul>
 

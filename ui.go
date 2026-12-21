@@ -235,7 +235,7 @@ func updateBlueLine() {
 	info += fmt.Sprintf("| Mute: %s ", muteStatus)
 
 	// adjust for IWR
-	if config.User.IWREnabled && !config.User.Echo {
+	if config.User.IWREnabled && !config.User.Echo && !config.User.WordBuilder {
 		info += fmt.Sprintf("| IWR: %s %g wpm ", iwrStatus, config.User.IWRSpeed)
 	}
 
@@ -296,7 +296,11 @@ func updateBlueLine() {
 		info += fmt.Sprintf("| Word Cnt: %d%s ", totalWords, estTimeStr)
 	}
 
-	blueLine.SetText(info + getModifierWarning())
+	numLockStr := ""
+	if isNumLockOn() {
+		numLockStr = " [yellow]NUMLOCK[-]"
+	}
+	blueLine.SetText(info + getModifierWarning() + numLockStr)
 }
 
 var hadText = false

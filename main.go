@@ -21,7 +21,7 @@ type AppState int
 const (
 	AppBackgroundColor = "#000000"
 	playPauseDelay     = 200
-	Ver                = "1.7"
+	Ver                = "2.0"
 
 	StateIdle AppState = iota
 	StatePlaying
@@ -492,7 +492,7 @@ func main() {
 					// Snowplow IWR up to stay > CharacterSpeed (ignored in Echo)
 					if !config.User.Echo && config.User.IWREnabled && config.User.IWRSpeed <= config.User.CharacterSpeed {
 						config.User.IWRSpeed = config.User.CharacterSpeed + 1.0
-						if config.User.IWRSpeed > float64(config.MaxIWRSpeed) {
+						if config.User.IWRSpeed > float64(config.MaxIWRSpeed) && !config.User.WordBuilder {
 							config.User.IWRSpeed = float64(config.MaxIWRSpeed)
 							config.User.CharacterSpeed = config.User.IWRSpeed - 1.0
 							statusLine.SetText(" [yellow]Max IWR Speed Reached[-]")
@@ -530,7 +530,7 @@ func main() {
 			// HOME: IWR Speed UP (ignored in Echo / Manual Osc / IWR off)
 			case tcell.KeyHome:
 				handled = true
-				if !config.User.Echo && !morse.IsManualOscModeActive && config.User.IWREnabled {
+				if !config.User.Echo && !morse.IsManualOscModeActive && config.User.IWREnabled && !config.User.WordBuilder {
 					if config.User.IWRSpeed >= float64(config.MaxIWRSpeed) {
 						statusLine.SetText(" [yellow]Max IWR Speed Reached[-]")
 					} else {
@@ -545,7 +545,7 @@ func main() {
 			// END: IWR Speed DOWN (ignored in Echo / Manual Osc / IWR off)
 			case tcell.KeyEnd:
 				handled = true
-				if !config.User.Echo && !morse.IsManualOscModeActive && config.User.IWREnabled {
+				if !config.User.Echo && !morse.IsManualOscModeActive && config.User.IWREnabled && !config.User.WordBuilder {
 					floor := config.User.CharacterSpeed + 1.0
 					if floor < float64(config.MinIWRSpeed) {
 						floor = float64(config.MinIWRSpeed)
@@ -862,6 +862,7 @@ func main() {
 
 	app.SetFocus(inputArea)
 
+	startNumLockWatcher()
 	if err := app.Run(); err != nil {
 		if app != nil {
 			app.Stop()
